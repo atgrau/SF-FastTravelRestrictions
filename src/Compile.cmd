@@ -6,6 +6,6 @@ set OUTPUT=D:\Mods Starfield\Mods\SF-FastTravelRestrictions\output
 
 cd /d "%~dp0"
 if not exist "%OUTPUT%" mkdir "%OUTPUT%"
-echo Compilando FastTravelRestrictions.psc...
+echo Compiling FastTravelRestrictions.psc...
 "%COMPILER%" "FastTravelRestrictions.psc" -i="%IMPORT%" -f="%FLAGS%" -o="%OUTPUT%"
 echo.

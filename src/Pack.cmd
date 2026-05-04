@@ -7,7 +7,7 @@ set BA2=D:\Mods Starfield\Mods\SF-FastTravelRestrictions\output\FastTravelRestri
 cd /d "%~dp0"
 
 if not exist "%PEX%" (
-  echo ERROR: FastTravelRestrictions.pex no encontrado. Compila primero.
+  echo ERROR: FastTravelRestrictions.pex not found. Run Compile.cmd first.
   pause
   exit /b 1
 )
@@ -16,7 +16,7 @@ if exist "%STAGING%" rmdir /s /q "%STAGING%"
 mkdir "%STAGING%"
 copy /y "%PEX%" "%STAGING%\" >nul
 
-echo Empaquetando BA2...
+echo Packing BA2...
 "%ARCHIVE2%" "D:\Mods Starfield\Mods\SF-FastTravelRestrictions\output\staging" -create="%BA2%" -root="D:\Mods Starfield\Mods\SF-FastTravelRestrictions\output\staging"
 
 rmdir /s /q "D:\Mods Starfield\Mods\SF-FastTravelRestrictions\output\staging"

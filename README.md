@@ -22,7 +22,7 @@ A Starfield mod that restricts fast travel: the player can only use fast travel 
 
 Requires the Papyrus Compiler from the Starfield Creation Kit.
 
-Run each paso manualmente:
+Run each step manually:
 - `src\Compile.cmd` — compile the script → `output\FastTravelRestrictions.pex`
 - `esp\Pack.cmd` — pack the `.pex` into `output\FastTravelRestrictions - Main.ba2`
 
