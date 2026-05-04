@@ -1,8 +1,9 @@
 ScriptName FastTravelRestrictions Extends ReferenceAlias
 
 ; Fast travel available only when player is in space and in the pilot seat.
-; FTR_GPO_ModEnabled: enable/disable the mod.
-; FTR_GPO_FarTravel:  enable/disable intra-system travel.
+; FTR_GPO_ModEnabled:      enable/disable the mod.
+; FTR_GPO_FarTravel:       disable/enable intra-system travel (default on = disabled).
+; FTR_GPO_RequirePilotSeat: require pilot seat to fast travel.
 
 ;-- Variables ---------------------------------------
 inputEnableLayer LocalSystemTravel
@@ -19,6 +20,7 @@ ImageSpaceModifier Property Pitch_Black_Imod Auto Const
 LocationRefType Property Ship_PilotSeat_RefType Auto
 GameplayOption Property FTR_GPO_ModEnabled Auto Const
 GameplayOption Property FTR_GPO_FarTravel Auto Const
+GameplayOption Property FTR_GPO_RequirePilotSeat Auto Const
 
 ;-- Events ---------------------------------------
 
@@ -67,9 +69,16 @@ Event OnGameplayOptionChanged(GameplayOption[] aChangedOptions)
       EndIf
     ElseIf FTR_GPO_FarTravel != None && aChangedOptions[i] == FTR_GPO_FarTravel && bModEnabled
       If FTR_GPO_FarTravel.GetValue() == 1.0
-        Debug.Notification("Fast Travel Restrictions: intra-system travel enabled")
+        Debug.Notification("Fast Travel Restrictions: Intra-system travel disabled")
       Else
-        Debug.Notification("Fast Travel Restrictions: intra-system travel disabled")
+        Debug.Notification("Fast Travel Restrictions: Intra-system travel enabled")
+      EndIf
+      Self.UpdateTravelRestrictions()
+    ElseIf FTR_GPO_RequirePilotSeat != None && aChangedOptions[i] == FTR_GPO_RequirePilotSeat && bModEnabled
+      If FTR_GPO_RequirePilotSeat.GetValue() == 1.0
+        Debug.Notification("Fast Travel Restrictions: Pilot seat required")
+      Else
+        Debug.Notification("Fast Travel Restrictions: Pilot seat not required")
       EndIf
       Self.UpdateTravelRestrictions()
     EndIf
@@ -184,9 +193,15 @@ Function UpdateTravelRestrictions()
   If FTR_GPO_FarTravel == None
     bFarTravelEnabled = False
   Else
-    bFarTravelEnabled = FTR_GPO_FarTravel.GetValue() == 1.0
+    bFarTravelEnabled = FTR_GPO_FarTravel.GetValue() != 1.0
   EndIf
-  LocalSystemTravel.EnableFastTravel(bIsInSpace && bPlayerInShipPilotSeat)
+  Bool bRequirePilotSeat
+  If FTR_GPO_RequirePilotSeat == None
+    bRequirePilotSeat = True
+  Else
+    bRequirePilotSeat = FTR_GPO_RequirePilotSeat.GetValue() == 1.0
+  EndIf
+  LocalSystemTravel.EnableFastTravel(bIsInSpace && (!bRequirePilotSeat || bPlayerInShipPilotSeat))
   ; Far travel bypassed in early game (cruise not yet unlocked)
   LocalSystemTravel.EnableFarTravel(!bCruiseUnlocked || bFarTravelEnabled)
   LocalSystemTravel.EnableGravJump(True)

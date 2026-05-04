@@ -1,7 +1,5 @@
 # Compiled Papyrus scripts
-*.pex
 output/
-publish/
 
 # Claude Code settings
 .claude/
