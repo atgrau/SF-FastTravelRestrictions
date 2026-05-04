@@ -1,0 +1,11 @@
+# Compiled Papyrus scripts
+*.pex
+output/
+publish/
+
+# Claude Code settings
+.claude/
+
+# OS
+Thumbs.db
+desktop.ini
