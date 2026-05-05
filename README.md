@@ -1,15 +1,27 @@
 # Fast Travel Restrictions
 
-A Starfield mod that restricts fast travel: the player can only use fast travel when seated in the pilot seat of their ship while in space.
+Disables fast travel between destinations within the same star system. Cruise mode will be required to navigate between these locations.
 
 ## Features
 
-- Blocks fast travel on foot and inside locations
-- Blocks star map travel (far travel / intra-system) unless the option is enabled
+- Fast travel blocked on foot and inside locations — you must be in orbit aboard your ship
+- Intra-system fast travel disabled by default — cruise mode required to reach planets, moons and space stations within the same system
+- Pilot seat required by default to fast travel — can be disabled to allow fast travel from anywhere on your ship
+- Cruise mode can optionally require at least one pip allocated to the grav drive
 - Grav jumping from the cockpit works normally
-- Attempting a land without being in orbit results in death (with a black screen and a warning message)
-- Enable/disable the mod and far travel independently via the in-game Gameplay Options menu
-- Early-game bypass: far travel remains available until cruise mode is unlocked
+- Attempting a land via the star map without being in orbit results in death (black screen + warning message)
+- All restrictions configurable independently via the in-game Gameplay Options menu
+
+## Gameplay Options
+
+All options are configurable from the in-game Gameplay Options menu:
+
+| Option | Default | Description |
+|---|---|---|
+| Enable Mod | On | Enable or disable the mod entirely |
+| Restrict Local System Travel | On | Disables fast travel between destinations within the same star system |
+| Require Pilot Seat | On | Fast travel requires being seated in the pilot seat |
+| Cruise Mode Requires Grav Drive | Off | Cruise mode requires at least one pip allocated to the grav drive |
 
 ## Installation
 
