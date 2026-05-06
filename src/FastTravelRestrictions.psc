@@ -11,7 +11,9 @@ inputEnableLayer LocalSystemTravel
 Bool bModEnabled = False
 Bool bPlayerInShipPilotSeat = False
 Bool bGravJumpPending = False
+Bool bDeathInProgress = False
 SpaceshipReference lastShipRef = None
+Planet lastKnownOrbitPlanet = None
 
 ;-- Properties --------------------------------------
 ReferenceAlias Property PlayerShip Auto Const mandatory
@@ -46,6 +48,8 @@ Event OnAliasShutdown()
   Self.UnregisterShipEvents()
   Self.UnregisterForGameplayOptionChangedEvent()
   Self.UnregisterForAllMenuOpenCloseEvents()
+  Self.UnregisterForStarmapTargetSelectEvent()
+  Self.UnregisterForPlanetSiteSelectEvent()
   Self.CancelTimer(1)
   Self.ResetTravelRestrictions()
   bModEnabled = False
@@ -113,6 +117,9 @@ Event OnTimer(Int aiTimerID)
 EndEvent
 
 Event OnLocationChange(Location akOldLoc, Location akNewLoc)
+  If Self.CheckIllegalSurfaceArrival(akOldLoc, akNewLoc)
+    Self.Die()
+  EndIf
   Self.UpdateTravelRestrictions()
 EndEvent
 
@@ -129,11 +136,46 @@ Event OnGetUp(ObjectReference akFurniture)
 EndEvent
 
 Event ReferenceAlias.OnLocationChange(ReferenceAlias akSender, Location akOldLoc, Location akNewLoc)
+  If akSender == PlayerShip
+    If Self.CheckIllegalSurfaceArrival(akOldLoc, akNewLoc)
+      Self.Die()
+    EndIf
+  EndIf
   Self.UpdateTravelRestrictions()
 EndEvent
 
 Event SpaceshipReference.OnShipSystemPowerChange(SpaceshipReference akSender, ActorValue akSystem, Bool abAddPower, Bool abDamagedRelated)
   Self.UpdateTravelRestrictions()
+EndEvent
+
+Event SpaceshipReference.OnShipFarTravel(SpaceshipReference akSender, Location aDepartureLocation, Location aArrivalLocation, Int aState)
+  If aState == 0
+    Self.UpdateKnownOrbitPlanet(aDepartureLocation)
+  ElseIf aState == 1
+    If Self.CheckIllegalSurfaceArrival(aDepartureLocation, aArrivalLocation)
+      Self.Die()
+    Else
+      Self.UpdateKnownOrbitPlanet(aArrivalLocation)
+      Self.UpdateTravelRestrictions()
+    EndIf
+  EndIf
+EndEvent
+
+Event SpaceshipReference.OnShipLanding(SpaceshipReference akSender, Bool abComplete)
+  If abComplete
+    If Self.CheckIllegalSurfaceArrival(None, None)
+      Self.Die()
+    Else
+      Self.UpdateTravelRestrictions()
+    EndIf
+  EndIf
+EndEvent
+
+Event SpaceshipReference.OnShipTakeOff(SpaceshipReference akSender, Bool abComplete)
+  If abComplete
+    Self.UpdateKnownOrbitPlanet(None)
+    Self.UpdateTravelRestrictions()
+  EndIf
 EndEvent
 
 ; Star map shortcuts skip state 1 (animation): 0 -> 2.
@@ -148,9 +190,7 @@ Event SpaceshipReference.OnShipGravJump(SpaceshipReference akSender, Location aD
   ElseIf aState == 2
     If bGravJumpPending
       bGravJumpPending = False
-      Pitch_Black_Imod.Apply(1.0)
-      NeedToBeInOrbitMsg.Show(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
-      Game.GetPlayer().Kill(None)
+      Self.Die()
     EndIf
   ElseIf aState == 3
     bGravJumpPending = False
@@ -164,12 +204,18 @@ Function RegisterShipEvents()
   SpaceshipReference currentShip = PlayerShip.GetShipRef()
   If currentShip != lastShipRef
     If lastShipRef != None
+      Self.UnregisterForRemoteEvent(lastShipRef, "OnShipFarTravel")
       Self.UnregisterForRemoteEvent(lastShipRef, "OnShipGravJump")
+      Self.UnregisterForRemoteEvent(lastShipRef, "OnShipLanding")
       Self.UnregisterForRemoteEvent(lastShipRef, "OnShipSystemPowerChange")
+      Self.UnregisterForRemoteEvent(lastShipRef, "OnShipTakeOff")
     EndIf
     If currentShip != None
+      Self.RegisterForRemoteEvent(currentShip, "OnShipFarTravel")
       Self.RegisterForRemoteEvent(currentShip, "OnShipGravJump")
+      Self.RegisterForRemoteEvent(currentShip, "OnShipLanding")
       Self.RegisterForRemoteEvent(currentShip, "OnShipSystemPowerChange")
+      Self.RegisterForRemoteEvent(currentShip, "OnShipTakeOff")
     EndIf
     lastShipRef = currentShip
   EndIf
@@ -177,8 +223,11 @@ EndFunction
 
 Function UnregisterShipEvents()
   If lastShipRef != None
+    Self.UnregisterForRemoteEvent(lastShipRef, "OnShipFarTravel")
     Self.UnregisterForRemoteEvent(lastShipRef, "OnShipGravJump")
+    Self.UnregisterForRemoteEvent(lastShipRef, "OnShipLanding")
     Self.UnregisterForRemoteEvent(lastShipRef, "OnShipSystemPowerChange")
+    Self.UnregisterForRemoteEvent(lastShipRef, "OnShipTakeOff")
     lastShipRef = None
   EndIf
 EndFunction
@@ -188,6 +237,8 @@ Function EnableMod()
   LocalSystemTravel = inputEnableLayer.Create()
   Self.RegisterForRemoteEvent(PlayerShip, "OnLocationChange")
   Self.RegisterShipEvents()
+  Self.RegisterForStarmapTargetSelectEvent()
+  Self.RegisterForPlanetSiteSelectEvent()
   ObjectReference sittingOn = Game.GetPlayer().GetFurnitureUsing()
   If sittingOn != None && sittingOn.HasRefType(Ship_PilotSeat_RefType)
     bPlayerInShipPilotSeat = True
@@ -195,24 +246,93 @@ Function EnableMod()
   ModEnabledMsg.ShowAsHelpMessage("", 5.0, 0.0, 1)
   Self.StartTimer(1.0, 1)
   bModEnabled = True
+  bDeathInProgress = False
+  Self.UpdateKnownOrbitPlanet(None)
   Self.UpdateTravelRestrictions()
 EndFunction
 
 Function DisableMod()
   Self.UnregisterForRemoteEvent(PlayerShip, "OnLocationChange")
   Self.UnregisterShipEvents()
+  Self.UnregisterForStarmapTargetSelectEvent()
+  Self.UnregisterForPlanetSiteSelectEvent()
   Self.CancelTimer(1)
   Self.ResetTravelRestrictions()
   bModEnabled = False
   bGravJumpPending = False
+  bDeathInProgress = False
+  lastKnownOrbitPlanet = None
   ModDisabledMsg.ShowAsHelpMessage("", 5.0, 0.0, 1)
+EndFunction
+
+Function Die()
+  If bDeathInProgress
+    Return
+  EndIf
+  bDeathInProgress = True
+  Pitch_Black_Imod.Apply(1.0)
+  Game.FadeOutGame(False, True, 10.0, 0.00015, False)
+  NeedToBeInOrbitMsg.Show(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
+  Game.GetPlayer().Kill(None)
+EndFunction
+
+Function UpdateKnownOrbitPlanet(Location akFallbackLoc)
+  SpaceshipReference currentShip = PlayerShip.GetShipRef()
+  If currentShip == None || !currentShip.IsInSpace()
+    Return
+  EndIf
+
+  Planet currentPlanet = currentShip.GetCurrentPlanet()
+  If currentPlanet == None && akFallbackLoc != None
+    currentPlanet = akFallbackLoc.GetCurrentPlanet()
+  EndIf
+
+  If currentPlanet != None
+    lastKnownOrbitPlanet = currentPlanet
+  EndIf
+EndFunction
+
+Bool Function CheckIllegalSurfaceArrival(Location akOldLoc, Location akNewLoc)
+  If !bModEnabled || bDeathInProgress
+    Return False
+  EndIf
+
+  SpaceshipReference currentShip = PlayerShip.GetShipRef()
+  If currentShip == None
+    Return False
+  EndIf
+
+  If currentShip.IsInSpace()
+    Self.UpdateKnownOrbitPlanet(akNewLoc)
+    Return False
+  EndIf
+
+  Planet surfacePlanet = currentShip.GetCurrentPlanet()
+  If surfacePlanet == None && akNewLoc != None
+    surfacePlanet = akNewLoc.GetCurrentPlanet()
+  EndIf
+
+  Planet orbitPlanet = lastKnownOrbitPlanet
+  If orbitPlanet == None && akOldLoc != None
+    orbitPlanet = akOldLoc.GetCurrentPlanet()
+  EndIf
+
+  Return orbitPlanet != None && surfacePlanet != None && orbitPlanet != surfacePlanet
 EndFunction
 
 Function UpdateTravelRestrictions()
   If !bModEnabled
     Return
   EndIf
-  Bool bIsInSpace = PlayerShip.GetShipRef().IsInSpace()
+  SpaceshipReference currentShip = PlayerShip.GetShipRef()
+  If currentShip == None
+    Self.ResetTravelRestrictions()
+    Return
+  EndIf
+
+  Self.UpdateKnownOrbitPlanet(None)
+
+  Bool bIsInSpace = currentShip.IsInSpace()
   Bool bFarTravelEnabled
   If FTR_GPO_FarTravel == None
     bFarTravelEnabled = False
@@ -234,7 +354,7 @@ Function UpdateTravelRestrictions()
   Else
     bRequireGravDrive = FTR_GPO_RequireGravDrive.GetValue() == 1.0
   EndIf
-  Bool bGravDrivePowered = !bRequireGravDrive || PlayerShip.GetShipRef().GetPartPower(3, 0) >= 1
+  Bool bGravDrivePowered = !bRequireGravDrive || currentShip.GetPartPower(3, 0) >= 1
   LocalSystemTravel.EnableCruiseMode(bGravDrivePowered)
   LocalSystemTravel.EnableGravJump(True)
   LocalSystemTravel.SetCruiseModeRequiresFarTravel(False)
