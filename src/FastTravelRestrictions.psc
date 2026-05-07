@@ -3,6 +3,7 @@ ScriptName FastTravelRestrictions Extends ReferenceAlias
 ; Fast travel available only when player is in space and in the pilot seat.
 ; FTR_GPO_ModEnabled:      enable/disable the mod.
 ; FTR_GPO_FarTravel:       disable/enable intra-system travel (default on = disabled).
+; FTR_GPO_DisableFastTravelOnFoot: disable/enable surface fast travel (default on = disabled).
 ; FTR_GPO_RequirePilotSeat:  require pilot seat to fast travel.
 ; FTR_GPO_RequireGravDrive:  cruise mode requires grav drive.
 
@@ -10,6 +11,7 @@ ScriptName FastTravelRestrictions Extends ReferenceAlias
 inputEnableLayer LocalSystemTravel
 Bool bModEnabled = False
 Bool bPlayerInShipPilotSeat = False
+Bool bShipTakeOffCompleted = False
 Bool bGravJumpPending = False
 Bool bDeathInProgress = False
 SpaceshipReference lastShipRef = None
@@ -19,11 +21,14 @@ Planet lastKnownOrbitPlanet = None
 ReferenceAlias Property PlayerShip Auto Const mandatory
 Message Property WelcomeMsg Auto Const
 Message Property NeedToBeInOrbitMsg Auto Const
+Message Property NeedToTakeOffMsg Auto Const
 Message Property ModEnabledMsg Auto Const
 Message Property ModDisabledMsg Auto Const
 Message Property ModUninstalledMsg Auto Const
 Message Property IntraSystemDisabledMsg Auto Const
 Message Property IntraSystemEnabledMsg Auto Const
+Message Property FastTravelOnFootDisabledMsg Auto Const
+Message Property FastTravelOnFootEnabledMsg Auto Const
 Message Property PilotSeatRequiredMsg Auto Const
 Message Property PilotSeatNotRequiredMsg Auto Const
 Message Property GravDriveRequiredMsg Auto Const
@@ -32,6 +37,7 @@ ImageSpaceModifier Property Pitch_Black_Imod Auto Const
 LocationRefType Property Ship_PilotSeat_RefType Auto
 GameplayOption Property FTR_GPO_ModEnabled Auto Const
 GameplayOption Property FTR_GPO_FarTravel Auto Const
+GameplayOption Property FTR_GPO_DisableFastTravelOnFoot Auto Const
 GameplayOption Property FTR_GPO_RequirePilotSeat Auto Const
 GameplayOption Property FTR_GPO_RequireGravDrive Auto Const
 
@@ -48,8 +54,6 @@ Event OnAliasShutdown()
   Self.UnregisterShipEvents()
   Self.UnregisterForGameplayOptionChangedEvent()
   Self.UnregisterForAllMenuOpenCloseEvents()
-  Self.UnregisterForStarmapTargetSelectEvent()
-  Self.UnregisterForPlanetSiteSelectEvent()
   Self.CancelTimer(1)
   Self.ResetTravelRestrictions()
   bModEnabled = False
@@ -89,6 +93,13 @@ Event OnGameplayOptionChanged(GameplayOption[] aChangedOptions)
         IntraSystemEnabledMsg.ShowAsHelpMessage("", 5.0, 0.0, 1)
       EndIf
       Self.UpdateTravelRestrictions()
+    ElseIf FTR_GPO_DisableFastTravelOnFoot != None && aChangedOptions[i] == FTR_GPO_DisableFastTravelOnFoot && bModEnabled
+      If FTR_GPO_DisableFastTravelOnFoot.GetValue() == 1.0
+        FastTravelOnFootDisabledMsg.ShowAsHelpMessage("", 5.0, 0.0, 1)
+      Else
+        FastTravelOnFootEnabledMsg.ShowAsHelpMessage("", 5.0, 0.0, 1)
+      EndIf
+      Self.UpdateTravelRestrictions()
     ElseIf FTR_GPO_RequirePilotSeat != None && aChangedOptions[i] == FTR_GPO_RequirePilotSeat && bModEnabled
       If FTR_GPO_RequirePilotSeat.GetValue() == 1.0
         PilotSeatRequiredMsg.ShowAsHelpMessage("", 5.0, 0.0, 1)
@@ -117,10 +128,9 @@ Event OnTimer(Int aiTimerID)
 EndEvent
 
 Event OnLocationChange(Location akOldLoc, Location akNewLoc)
-  If Self.CheckIllegalSurfaceArrival(akOldLoc, akNewLoc)
-    Self.Die()
+  If !Self.HandleIllegalTravel(akOldLoc, akNewLoc)
+    Self.UpdateTravelRestrictions()
   EndIf
-  Self.UpdateTravelRestrictions()
 EndEvent
 
 Event OnSit(ObjectReference akFurniture)
@@ -137,8 +147,8 @@ EndEvent
 
 Event ReferenceAlias.OnLocationChange(ReferenceAlias akSender, Location akOldLoc, Location akNewLoc)
   If akSender == PlayerShip
-    If Self.CheckIllegalSurfaceArrival(akOldLoc, akNewLoc)
-      Self.Die()
+    If Self.HandleIllegalTravel(akOldLoc, akNewLoc)
+      Return
     EndIf
   EndIf
   Self.UpdateTravelRestrictions()
@@ -152,9 +162,7 @@ Event SpaceshipReference.OnShipFarTravel(SpaceshipReference akSender, Location a
   If aState == 0
     Self.UpdateKnownOrbitPlanet(aDepartureLocation)
   ElseIf aState == 1
-    If Self.CheckIllegalSurfaceArrival(aDepartureLocation, aArrivalLocation)
-      Self.Die()
-    Else
+    If !Self.HandleIllegalTravel(aDepartureLocation, aArrivalLocation)
       Self.UpdateKnownOrbitPlanet(aArrivalLocation)
       Self.UpdateTravelRestrictions()
     EndIf
@@ -163,9 +171,8 @@ EndEvent
 
 Event SpaceshipReference.OnShipLanding(SpaceshipReference akSender, Bool abComplete)
   If abComplete
-    If Self.CheckIllegalSurfaceArrival(None, None)
-      Self.Die()
-    Else
+    bShipTakeOffCompleted = False
+    If !Self.HandleIllegalTravel(None, None)
       Self.UpdateTravelRestrictions()
     EndIf
   EndIf
@@ -173,6 +180,7 @@ EndEvent
 
 Event SpaceshipReference.OnShipTakeOff(SpaceshipReference akSender, Bool abComplete)
   If abComplete
+    bShipTakeOffCompleted = True
     Self.UpdateKnownOrbitPlanet(None)
     Self.UpdateTravelRestrictions()
   EndIf
@@ -190,7 +198,7 @@ Event SpaceshipReference.OnShipGravJump(SpaceshipReference akSender, Location aD
   ElseIf aState == 2
     If bGravJumpPending
       bGravJumpPending = False
-      Self.Die()
+      Self.PreventFastTravel(NeedToBeInOrbitMsg)
     EndIf
   ElseIf aState == 3
     bGravJumpPending = False
@@ -200,6 +208,7 @@ EndEvent
 
 ;-- Functions ---------------------------------------
 
+; Keeps remote ship events bound to the current player ship after ship changes.
 Function RegisterShipEvents()
   SpaceshipReference currentShip = PlayerShip.GetShipRef()
   If currentShip != lastShipRef
@@ -221,6 +230,7 @@ Function RegisterShipEvents()
   EndIf
 EndFunction
 
+; Removes all remote event registrations from the last known player ship.
 Function UnregisterShipEvents()
   If lastShipRef != None
     Self.UnregisterForRemoteEvent(lastShipRef, "OnShipFarTravel")
@@ -232,13 +242,13 @@ Function UnregisterShipEvents()
   EndIf
 EndFunction
 
+; Creates the input layer, starts event polling, and applies the active settings.
 Function EnableMod()
   Self.ResetTravelRestrictions()
   LocalSystemTravel = inputEnableLayer.Create()
   Self.RegisterForRemoteEvent(PlayerShip, "OnLocationChange")
   Self.RegisterShipEvents()
-  Self.RegisterForStarmapTargetSelectEvent()
-  Self.RegisterForPlanetSiteSelectEvent()
+  bPlayerInShipPilotSeat = False
   ObjectReference sittingOn = Game.GetPlayer().GetFurnitureUsing()
   If sittingOn != None && sittingOn.HasRefType(Ship_PilotSeat_RefType)
     bPlayerInShipPilotSeat = True
@@ -251,31 +261,37 @@ Function EnableMod()
   Self.UpdateTravelRestrictions()
 EndFunction
 
+; Tears down event registrations and restores vanilla travel controls.
 Function DisableMod()
   Self.UnregisterForRemoteEvent(PlayerShip, "OnLocationChange")
   Self.UnregisterShipEvents()
-  Self.UnregisterForStarmapTargetSelectEvent()
-  Self.UnregisterForPlanetSiteSelectEvent()
   Self.CancelTimer(1)
   Self.ResetTravelRestrictions()
   bModEnabled = False
+  bPlayerInShipPilotSeat = False
   bGravJumpPending = False
   bDeathInProgress = False
+  bShipTakeOffCompleted = False
   lastKnownOrbitPlanet = None
   ModDisabledMsg.ShowAsHelpMessage("", 5.0, 0.0, 1)
 EndFunction
 
-Function Die()
+; Blocks an illegal travel action with a fade/message and kills the player once.
+Function PreventFastTravel(Message akReasonMsg)
   If bDeathInProgress
     Return
   EndIf
   bDeathInProgress = True
+  If akReasonMsg == None
+    akReasonMsg = NeedToBeInOrbitMsg
+  EndIf
   Pitch_Black_Imod.Apply(1.0)
   Game.FadeOutGame(False, True, 10.0, 0.00015, False)
-  NeedToBeInOrbitMsg.Show(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
+  akReasonMsg.Show(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
   Game.GetPlayer().Kill(None)
 EndFunction
 
+; Remembers the planet the player was orbiting before any later surface arrival.
 Function UpdateKnownOrbitPlanet(Location akFallbackLoc)
   SpaceshipReference currentShip = PlayerShip.GetShipRef()
   If currentShip == None || !currentShip.IsInSpace()
@@ -292,21 +308,34 @@ Function UpdateKnownOrbitPlanet(Location akFallbackLoc)
   EndIf
 EndFunction
 
-Bool Function CheckIllegalSurfaceArrival(Location akOldLoc, Location akNewLoc)
+; Returns the specific message to show when the current travel transition is forbidden.
+Message Function GetTravelPreventionMessage(Location akOldLoc, Location akNewLoc)
   If !bModEnabled || bDeathInProgress
-    Return False
+    Return None
   EndIf
 
   SpaceshipReference currentShip = PlayerShip.GetShipRef()
   If currentShip == None
-    Return False
+    Return None
   EndIf
 
-  If currentShip.IsInSpace()
+  Bool bIsInSpace = currentShip.IsInSpace()
+  If bIsInSpace
+    ObjectReference sittingOn = Game.GetPlayer().GetFurnitureUsing()
+    Bool bArrivedInShipPilotSeat = sittingOn != None && sittingOn.HasRefType(Ship_PilotSeat_RefType)
+    Bool bWasManualTakeOff = bShipTakeOffCompleted
+    bShipTakeOffCompleted = False
+    If Self.IsSurfaceFastTravelEnabled() && bArrivedInShipPilotSeat && !bWasManualTakeOff
+      If NeedToTakeOffMsg == None
+        Return NeedToBeInOrbitMsg
+      EndIf
+      Return NeedToTakeOffMsg
+    EndIf
     Self.UpdateKnownOrbitPlanet(akNewLoc)
-    Return False
+    Return None
   EndIf
 
+  bShipTakeOffCompleted = False
   Planet surfacePlanet = currentShip.GetCurrentPlanet()
   If surfacePlanet == None && akNewLoc != None
     surfacePlanet = akNewLoc.GetCurrentPlanet()
@@ -317,9 +346,34 @@ Bool Function CheckIllegalSurfaceArrival(Location akOldLoc, Location akNewLoc)
     orbitPlanet = akOldLoc.GetCurrentPlanet()
   EndIf
 
-  Return orbitPlanet != None && surfacePlanet != None && orbitPlanet != surfacePlanet
+  If orbitPlanet != None && surfacePlanet != None && orbitPlanet != surfacePlanet
+    Return NeedToBeInOrbitMsg
+  EndIf
+
+  Return None
 EndFunction
 
+; Applies travel prevention when needed and reports whether the transition was blocked.
+Bool Function HandleIllegalTravel(Location akOldLoc, Location akNewLoc)
+  Message preventionMsg = Self.GetTravelPreventionMessage(akOldLoc, akNewLoc)
+  If preventionMsg != None
+    Self.PreventFastTravel(preventionMsg)
+    Return True
+  EndIf
+
+  Return False
+EndFunction
+
+; True when the gameplay option allows surface-to-surface fast travel on foot.
+Bool Function IsSurfaceFastTravelEnabled()
+  If FTR_GPO_DisableFastTravelOnFoot == None
+    Return False
+  EndIf
+
+  Return FTR_GPO_DisableFastTravelOnFoot.GetValue() != 1.0
+EndFunction
+
+; Recomputes the input layer so only valid travel modes are available now.
 Function UpdateTravelRestrictions()
   If !bModEnabled
     Return
@@ -333,6 +387,7 @@ Function UpdateTravelRestrictions()
   Self.UpdateKnownOrbitPlanet(None)
 
   Bool bIsInSpace = currentShip.IsInSpace()
+  Bool bSurfaceFastTravelEnabled = Self.IsSurfaceFastTravelEnabled()
   Bool bFarTravelEnabled
   If FTR_GPO_FarTravel == None
     bFarTravelEnabled = False
@@ -345,9 +400,6 @@ Function UpdateTravelRestrictions()
   Else
     bRequirePilotSeat = FTR_GPO_RequirePilotSeat.GetValue() == 1.0
   EndIf
-  LocalSystemTravel.EnableFastTravel(bIsInSpace && (!bRequirePilotSeat || bPlayerInShipPilotSeat))
-  ; Far travel bypassed in early game (cruise not yet unlocked)
-  LocalSystemTravel.EnableFarTravel(bFarTravelEnabled)
   Bool bRequireGravDrive
   If FTR_GPO_RequireGravDrive == None
     bRequireGravDrive = False
@@ -355,11 +407,23 @@ Function UpdateTravelRestrictions()
     bRequireGravDrive = FTR_GPO_RequireGravDrive.GetValue() == 1.0
   EndIf
   Bool bGravDrivePowered = !bRequireGravDrive || currentShip.GetPartPower(3, 0) >= 1
-  LocalSystemTravel.EnableCruiseMode(bGravDrivePowered)
-  LocalSystemTravel.EnableGravJump(True)
+
+  If bIsInSpace
+    LocalSystemTravel.EnableFastTravel(!bRequirePilotSeat || bPlayerInShipPilotSeat)
+    LocalSystemTravel.EnableFarTravel(bFarTravelEnabled)
+    LocalSystemTravel.EnableCruiseMode(bGravDrivePowered)
+    LocalSystemTravel.EnableGravJump(True)
+  Else
+    bShipTakeOffCompleted = False
+    LocalSystemTravel.EnableFastTravel(bSurfaceFastTravelEnabled)
+    LocalSystemTravel.EnableFarTravel(False)
+    LocalSystemTravel.EnableCruiseMode(False)
+    LocalSystemTravel.EnableGravJump(False)
+  EndIf
   LocalSystemTravel.SetCruiseModeRequiresFarTravel(False)
 EndFunction
 
+; Restores all travel modes and deletes the mod-owned input layer.
 Function ResetTravelRestrictions()
   If LocalSystemTravel != None
     LocalSystemTravel.EnableFastTravel(True)
