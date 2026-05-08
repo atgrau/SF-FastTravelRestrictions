@@ -13,6 +13,7 @@ Bool bModEnabled = False
 Bool bPlayerInShipPilotSeat = False
 Bool bShipTakeOffCompleted = False
 Bool bGravJumpPending = False
+Bool bManualGravJumpArrivalPending = False
 Bool bDeathInProgress = False
 SpaceshipReference lastShipRef = None
 Planet lastKnownOrbitPlanet = None
@@ -172,6 +173,7 @@ EndEvent
 Event SpaceshipReference.OnShipLanding(SpaceshipReference akSender, Bool abComplete)
   If abComplete
     bShipTakeOffCompleted = False
+    bManualGravJumpArrivalPending = False
     If !Self.HandleIllegalTravel(None, None)
       Self.UpdateTravelRestrictions()
     EndIf
@@ -192,16 +194,20 @@ EndEvent
 Event SpaceshipReference.OnShipGravJump(SpaceshipReference akSender, Location aDestination, Int aState)
   If aState == 0
     bGravJumpPending = True
+    bManualGravJumpArrivalPending = False
   ElseIf aState == 1
     bGravJumpPending = False
+    bManualGravJumpArrivalPending = True
     Self.UpdateTravelRestrictions()
   ElseIf aState == 2
     If bGravJumpPending
       bGravJumpPending = False
+      bManualGravJumpArrivalPending = False
       Self.PreventFastTravel(NeedToBeInOrbitMsg)
     EndIf
   ElseIf aState == 3
     bGravJumpPending = False
+    bManualGravJumpArrivalPending = False
     Self.UpdateTravelRestrictions()
   EndIf
 EndEvent
@@ -270,6 +276,7 @@ Function DisableMod()
   bModEnabled = False
   bPlayerInShipPilotSeat = False
   bGravJumpPending = False
+  bManualGravJumpArrivalPending = False
   bDeathInProgress = False
   bShipTakeOffCompleted = False
   lastKnownOrbitPlanet = None
@@ -325,6 +332,15 @@ Message Function GetTravelPreventionMessage(Location akOldLoc, Location akNewLoc
     Bool bArrivedInShipPilotSeat = sittingOn != None && sittingOn.HasRefType(Ship_PilotSeat_RefType)
     Bool bWasManualTakeOff = bShipTakeOffCompleted
     bShipTakeOffCompleted = False
+    If bGravJumpPending
+      Self.UpdateKnownOrbitPlanet(akNewLoc)
+      Return None
+    EndIf
+    If bManualGravJumpArrivalPending
+      bManualGravJumpArrivalPending = False
+      Self.UpdateKnownOrbitPlanet(akNewLoc)
+      Return None
+    EndIf
     If Self.IsSurfaceFastTravelEnabled() && bArrivedInShipPilotSeat && !bWasManualTakeOff
       If NeedToTakeOffMsg == None
         Return NeedToBeInOrbitMsg
@@ -336,6 +352,7 @@ Message Function GetTravelPreventionMessage(Location akOldLoc, Location akNewLoc
   EndIf
 
   bShipTakeOffCompleted = False
+  bManualGravJumpArrivalPending = False
   Planet surfacePlanet = currentShip.GetCurrentPlanet()
   If surfacePlanet == None && akNewLoc != None
     surfacePlanet = akNewLoc.GetCurrentPlanet()
