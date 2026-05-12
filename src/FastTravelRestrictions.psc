@@ -51,7 +51,6 @@ Event OnAliasInit()
 EndEvent
 
 Event OnAliasShutdown()
-  Self.UnregisterForRemoteEvent(PlayerShip, "OnLocationChange")
   Self.UnregisterShipEvents()
   Self.UnregisterForGameplayOptionChangedEvent()
   Self.UnregisterForAllMenuOpenCloseEvents()
@@ -252,7 +251,6 @@ EndFunction
 Function EnableMod()
   Self.ResetTravelRestrictions()
   LocalSystemTravel = inputEnableLayer.Create()
-  Self.RegisterForRemoteEvent(PlayerShip, "OnLocationChange")
   Self.RegisterShipEvents()
   bPlayerInShipPilotSeat = False
   ObjectReference sittingOn = Game.GetPlayer().GetFurnitureUsing()
@@ -269,7 +267,6 @@ EndFunction
 
 ; Tears down event registrations and restores vanilla travel controls.
 Function DisableMod()
-  Self.UnregisterForRemoteEvent(PlayerShip, "OnLocationChange")
   Self.UnregisterShipEvents()
   Self.CancelTimer(1)
   Self.ResetTravelRestrictions()
