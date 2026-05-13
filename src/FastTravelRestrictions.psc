@@ -11,7 +11,7 @@ ScriptName FastTravelRestrictions Extends ReferenceAlias
 inputEnableLayer LocalSystemTravel
 Bool bModEnabled = False
 Bool bPlayerInShipPilotSeat = False
-Bool bShipTakeOffCompleted = False
+Bool bPlayerOnSurface = False
 Bool bGravJumpPending = False
 Bool bManualGravJumpArrivalPending = False
 Bool bDeathInProgress = False
@@ -170,9 +170,9 @@ Event SpaceshipReference.OnShipFarTravel(SpaceshipReference akSender, Location a
 EndEvent
 
 Event SpaceshipReference.OnShipLanding(SpaceshipReference akSender, Bool abComplete)
+  bPlayerOnSurface = True
+  bManualGravJumpArrivalPending = False
   If abComplete
-    bShipTakeOffCompleted = False
-    bManualGravJumpArrivalPending = False
     If !Self.HandleIllegalTravel(None, None)
       Self.UpdateTravelRestrictions()
     EndIf
@@ -180,11 +180,9 @@ Event SpaceshipReference.OnShipLanding(SpaceshipReference akSender, Bool abCompl
 EndEvent
 
 Event SpaceshipReference.OnShipTakeOff(SpaceshipReference akSender, Bool abComplete)
-  If abComplete
-    bShipTakeOffCompleted = True
-    Self.UpdateKnownOrbitPlanet(None)
-    Self.UpdateTravelRestrictions()
-  EndIf
+  bPlayerOnSurface = False
+  Self.UpdateKnownOrbitPlanet(None)
+  Self.UpdateTravelRestrictions()
 EndEvent
 
 ; Star map shortcuts skip state 1 (animation): 0 -> 2.
@@ -261,6 +259,8 @@ Function EnableMod()
   Self.StartTimer(1.0, 1)
   bModEnabled = True
   bDeathInProgress = False
+  SpaceshipReference currentShipInit = PlayerShip.GetShipRef()
+  bPlayerOnSurface = currentShipInit != None && !currentShipInit.IsInSpace()
   Self.UpdateKnownOrbitPlanet(None)
   Self.UpdateTravelRestrictions()
 EndFunction
@@ -275,7 +275,7 @@ Function DisableMod()
   bGravJumpPending = False
   bManualGravJumpArrivalPending = False
   bDeathInProgress = False
-  bShipTakeOffCompleted = False
+  bPlayerOnSurface = False
   lastKnownOrbitPlanet = None
   ModDisabledMsg.ShowAsHelpMessage("", 5.0, 0.0, 1)
 EndFunction
@@ -325,10 +325,6 @@ Message Function GetTravelPreventionMessage(Location akOldLoc, Location akNewLoc
 
   Bool bIsInSpace = currentShip.IsInSpace()
   If bIsInSpace
-    ObjectReference sittingOn = Game.GetPlayer().GetFurnitureUsing()
-    Bool bArrivedInShipPilotSeat = sittingOn != None && sittingOn.HasRefType(Ship_PilotSeat_RefType)
-    Bool bWasManualTakeOff = bShipTakeOffCompleted
-    bShipTakeOffCompleted = False
     If bGravJumpPending
       Self.UpdateKnownOrbitPlanet(akNewLoc)
       Return None
@@ -338,17 +334,14 @@ Message Function GetTravelPreventionMessage(Location akOldLoc, Location akNewLoc
       Self.UpdateKnownOrbitPlanet(akNewLoc)
       Return None
     EndIf
-    If Self.IsSurfaceFastTravelEnabled() && bArrivedInShipPilotSeat && !bWasManualTakeOff
-      If NeedToTakeOffMsg == None
-        Return NeedToBeInOrbitMsg
-      EndIf
+    If bPlayerOnSurface
+      bPlayerOnSurface = False
       Return NeedToTakeOffMsg
     EndIf
     Self.UpdateKnownOrbitPlanet(akNewLoc)
     Return None
   EndIf
 
-  bShipTakeOffCompleted = False
   bManualGravJumpArrivalPending = False
   Planet surfacePlanet = currentShip.GetCurrentPlanet()
   If surfacePlanet == None && akNewLoc != None
@@ -401,6 +394,9 @@ Function UpdateTravelRestrictions()
   Self.UpdateKnownOrbitPlanet(None)
 
   Bool bIsInSpace = currentShip.IsInSpace()
+  If !bIsInSpace
+    bPlayerOnSurface = True
+  EndIf
   Bool bSurfaceFastTravelEnabled = Self.IsSurfaceFastTravelEnabled()
   Bool bFarTravelEnabled
   If FTR_GPO_FarTravel == None
@@ -428,7 +424,6 @@ Function UpdateTravelRestrictions()
     LocalSystemTravel.EnableCruiseMode(bGravDrivePowered)
     LocalSystemTravel.EnableGravJump(True)
   Else
-    bShipTakeOffCompleted = False
     LocalSystemTravel.EnableFastTravel(bSurfaceFastTravelEnabled)
     LocalSystemTravel.EnableFarTravel(False)
     LocalSystemTravel.EnableCruiseMode(False)
