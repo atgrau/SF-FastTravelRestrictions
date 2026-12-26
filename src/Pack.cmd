@@ -3,7 +3,7 @@ rem Builds "FastTravelRestrictions - Main.ba2": the compiled script and the
 rem string tables from Localize.cmd (Strings\*.*STRINGS).
 rem A separate "<plugin> - Localization.ba2" is NOT loaded by the game.
 set ARCHIVE2=C:\Program Files (x86)\Steam\steamapps\common\Starfield\Tools\Archive2\Archive2.exe
-set ROOT=D:\Mods Starfield\Mods\SF-FastTravelRestrictions
+set ROOT=%~dp0..
 set PEX=%ROOT%\output\FastTravelRestrictions.pex
 set STRINGS=%ROOT%\output\Strings
 set STAGING=%ROOT%\output\staging

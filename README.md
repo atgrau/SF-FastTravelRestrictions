@@ -83,7 +83,7 @@ Set Fast Travel Mode to Permissive, save, then remove both files.
 
 Requires the Starfield Creation Kit (Papyrus Compiler and Archive2). Close the Creation Kit and the game first.
 
-1. `src\Compile.cmd`: compiles the script to `output\FastTravelRestrictions.pex`.
+1. `src\Compile.cmd`: compiles the script to `output\FastTravelRestrictions.pex`. On the first run it unzips the base game script sources from the Creation Kit (`Tools\ContentResources.zip`) into `src\Base`; they are Bethesda's and are not part of this repository.
 2. `src\Localize.cmd`: builds `output\FastTravelRestrictions.esm` from `esp\FastTravelRestrictions.esp` and the string tables in `output\Strings` from `loc\<lang>.txt`.
 3. `src\Pack.cmd`: packs the script and the strings into `output\FastTravelRestrictions - Main.ba2`.
 

@@ -1,6 +1,9 @@
 # Compiled Papyrus scripts
 output/
 
+# Base game script sources (Bethesda): unzipped by src/Compile.cmd
+src/Base/
+
 # Claude Code settings
 .claude/
 
