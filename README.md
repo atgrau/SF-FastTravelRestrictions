@@ -2,6 +2,8 @@
 
 ![Fast Travel Restrictions 3.0](images/title_3.0.png)
 
+**[Website](https://atgrau.github.io/SF-FastTravelRestrictions/)** · **[Nexus Mods](https://www.nexusmods.com/starfield/mods/9155)** · **[Download 3.0](https://github.com/atgrau/SF-FastTravelRestrictions/releases/tag/v3.0)**
+
 Fast travel has a cost. Skipping the walk, the takeoff or space travel can be charged in credits or health, or blocked. Five modes, from Permissive to Simulation, in Gameplay Options.
 
 > Every jump through the Settled Systems is logged by your ship's nav beacon. Skipping launch clearance, orbital approach or a proper grav jump costs the Transit Authority extra traffic control, and they bill you for it. Can't pay? It goes on your transit record until you can.
