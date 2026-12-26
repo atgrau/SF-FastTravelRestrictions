@@ -98,7 +98,7 @@ footer{max-width:1100px;margin:64px auto 0;padding:24px;border-top:1px solid var
 </div></nav>
 
 <header class="hero">
-  <img src="img/title.jpg" width="1536" height="674" data-i18n-alt="hero.alt" alt="Fast Travel Restrictions 3.0: shortcuts charged or blocked, pay in credits or in health, five modes.">
+  <img id="poster" src="img/title_en.jpg" width="1536" height="674" data-i18n-alt="hero.alt" alt="Fast Travel Restrictions 3.0: shortcuts charged or blocked, pay in credits or in health, five modes.">
   <div class="lead">
     <p class="big" data-i18n="lead.big">Fast travel has a cost. Skipping the walk, the takeoff or space travel can be charged in credits or health, or blocked. Five modes, from Permissive to Simulation.</p>
     <p class="lore" data-i18n="lead.lore">“Every jump through the Settled Systems is logged by your ship's nav beacon. Skipping launch clearance, orbital approach or a proper grav jump costs the Transit Authority extra traffic control, and they bill you for it. Can't pay? It goes on your transit record until you can.”</p>
@@ -441,6 +441,7 @@ function setLang(lang) {
   document.querySelectorAll("[data-i18n-alt]").forEach(el => { el.alt = get(el.dataset.i18nAlt); });
   document.title = get("meta.title");
   document.querySelector('meta[name="description"]').content = get("meta.desc");
+  document.getElementById("poster").src = "img/title_" + lang + ".jpg";
   document.documentElement.lang = lang;
   document.querySelectorAll(".langs button").forEach(b => b.setAttribute("aria-pressed", b.dataset.lang === lang));
   try { localStorage.setItem("ftr-lang", lang); } catch (e) {}
