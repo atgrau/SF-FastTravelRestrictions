@@ -79,6 +79,54 @@ SFSE is not needed. As with any mod not from Creations, achievements are disable
 
 Set Fast Travel Mode to Permissive, save, then remove both files.
 
+## Technical overview
+
+The mod is one Papyrus script (`src/FastTravelRestrictions.psc`, about 1,000 lines) on a reference alias for the player, plus a Small Master plugin with the gameplay options, messages and help entry. It needs no script extender.
+
+### Trip tracking
+
+- Every star map trip of the player ship is tracked as one trip and charged once, when it ends. A trip is made of `OnShipFarTravel` (same system), `OnShipGravJump` (another system) and `OnShipLanding`.
+- These events can arrive in any order, so the logic only relies on which events were seen, never on their order.
+- Origin and destination come from the player, not the ship. The origin is a snapshot of the player's position, taken only while stable: same location for two polls in a row, with no trip in progress.
+- Fast travel on foot is told apart from trams, elevators, doors and quest moves by requiring the map or scanner menu right before `OnPlayerFastTravel`.
+
+### Charging rules
+
+- **No holes**: every mode that grants an XP bonus has a real charge or block behind each step.
+- **When in doubt, do not charge**: without a ship travel event there is no ship fee, and without a map or scanner menu there is no foot fee.
+- **One charge per trip** adds every skipped step: the walk, the departure, the arrival on another planet without its orbit, or in another system without an animated grav jump. Cargo (max cargo capacity × 0.5) is added once.
+- A blocked step that happens anyway is charged as an unauthorized jump.
+- Unpaid credits become transit debt, collected automatically from later earnings.
+
+### Blocking
+
+Blocks use `InputEnableLayer`, tested in game step by step:
+
+| Call | Effect |
+|---|---|
+| `EnableFastTravel(False)` on a surface | Blocks fast travel on foot |
+| `EnableFarTravel(False)` + `EnableGravJump(False)` | Blocks the star map |
+| `EnableFarTravel(False)` with `SetCruiseModeRequiresFarTravel(False)` | Cruise mode only, inside a system |
+
+The layer is updated on every location change, pilot seat change, option change and game load. It is released when the mod shuts down.
+
+### Health cost
+
+- The game's `EnvDmg` actor value is a percentage of max health (0–100), not health points.
+- The mod raises it with `DamageValue`, so the game heals it as usual (sleeping). `ModValue` would make the damage permanent.
+- Damage is capped so health never drops below 10%.
+- Afflictions are granted through the game's own environmental affliction system (`SQ_ENV`): its skill checks apply, except on unauthorized jumps.
+
+### Localization pipeline
+
+Texts are localized the way Bethesda ships its own plugins, with no manual Creation Kit work:
+
+1. `CreationKit.exe -TagifyPlugin` and `-ExportText` extract the English texts.
+2. `loc/<lang>.txt` holds one `English<TAB>translation` line per text, keyed by the English text so string IDs may change freely. A missing translation fails the build.
+3. `CreationKit.exe -CompileTextExport` builds the string tables for each language.
+4. `LocalizePlugin.ps1` rewrites the tagged plugin binary: it sets the Localized flag, replaces every tagged string with its string ID and converts it to a Small Master (ESM + Small flags, INCC subrecord).
+5. The string tables are packed uncompressed into the plugin's BA2: compressed DLSTRINGS fail to load.
+
 ## Building from source
 
 Requires the Starfield Creation Kit (Papyrus Compiler and Archive2). Close the Creation Kit and the game first.
