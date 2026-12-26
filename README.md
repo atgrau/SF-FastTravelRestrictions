@@ -1,49 +1,98 @@
 # Fast Travel Restrictions
 
-Disables fast travel between destinations within the same star system. Cruise mode will be required to navigate between these locations.
+Fast travel has a cost. Skipping the walk, the takeoff or space travel can be charged in credits or health, or blocked. Five modes, from Permissive to Simulation, in Gameplay Options.
 
-## Features
+> Every jump through the Settled Systems is logged by your ship's nav beacon. Skipping launch clearance, orbital approach or a proper grav jump costs the Transit Authority extra traffic control, and they bill you for it. Can't pay? It goes on your transit record until you can.
 
-- Fast travel blocked on foot and inside locations — you must be in orbit aboard your ship
-- Intra-system fast travel disabled by default — cruise mode required to reach planets, moons and space stations within the same system
-- Pilot seat required by default to fast travel — can be disabled to allow fast travel from anywhere on your ship
-- Cruise mode can optionally require at least one pip allocated to the grav drive
-- Grav jumping from the cockpit works normally
-- Attempting a land via the star map without being in orbit results in death (black screen + warning message)
-- All restrictions configurable independently via the in-game Gameplay Options menu
+## Shortcuts
+
+- **On foot**: fast traveling to another point on the planet while outside your ship.
+- **Takeoff**: leaving the surface without taking off yourself from the pilot seat.
+- **Space travel**: reaching another planet without passing through its orbit, or another system without the grav jump animation.
+
+Grav jumps with the animation (seated in the pilot seat, in space) are always free.
 
 ## Gameplay Options
 
-All options are configurable from the in-game Gameplay Options menu:
+Gameplay Options > Fast Travel Restrictions:
 
-| Option | Default | Description |
+| Option | Values | Default |
 |---|---|---|
-| Enable Mod | On | Enable or disable the mod entirely |
-| Restrict Local System Travel | On | Disables fast travel between destinations within the same star system |
-| Require Pilot Seat | On | Fast travel requires being seated in the pilot seat |
-| Cruise Mode Requires Grav Drive | Off | Cruise mode requires at least one pip allocated to the grav drive |
+| Fast Travel Mode | Permissive, Streamlined, Realistic, Immersive, Simulation | Streamlined |
+| Fast travel cost | Credits, Health | Credits |
+| Notifications | Shown, Hidden | Shown |
+
+### Modes
+
+| Mode | On foot | Takeoff | Space travel | XP bonus |
+|---|---|---|---|---|
+| Permissive | Free | Free | Free | 0% |
+| Streamlined | Free | Charged | Charged | 2% |
+| Realistic | Charged | Charged | Charged | 4% |
+| Immersive | Blocked | Blocked | Charged | 6% |
+| Simulation | Blocked | Blocked | Blocked | 8% |
+
+- **Immersive**: go to your ship and take off yourself.
+- **Simulation**: you can only fast travel seated in the pilot seat. To reach other planets or systems, fly in cruise mode or use the grav jump.
+
+### Cost
+
+One charge per trip, adding every shortcut you skipped.
+
+| Shortcut | Credits | Health |
+|---|---|---|
+| On foot | 500 credits | 25% affliction chance, no environmental damage |
+| Takeoff | 500 credits | 5–10% environmental damage |
+| Another planet | 1000 credits + cargo | 10–20% environmental damage, 50% affliction chance |
+| Another system | 2000 credits + cargo | 20–30% environmental damage, 75% affliction chance |
+| Unauthorized jump | 10,000 credits + cargo | 1–3 afflictions, environmental damage down to 10% health |
+
+- **Cargo**: half your ship's max cargo capacity, once per trip.
+- **Credits**: what you cannot pay becomes transit debt, collected automatically once you have credits again.
+- **Health**: never lethal. Environmental damage heals as usual (sleeping, for one). The mod applies it even when the game's environmental damage option is off.
+- **Unauthorized jump**: if the game lets you skip a blocked step, it counts as an unauthorized jump.
+
+### Notifications
+
+Shows or hides the fee, debt and health notices. When hidden, only the game's own credits notice appears. The environmental damage flash always plays.
+
+## Help
+
+The game's Help menu has a Fast Travel Restrictions entry with all of the above.
+
+## Languages
+
+English, Spanish, French, German and Italian.
 
 ## Installation
 
-1. Copy `FastTravelRestrictions.esp` to:
-   `C:\Program Files (x86)\Steam\steamapps\common\Starfield\Data\`
-2. Copy `FastTravelRestrictions.pex` to:
-   `C:\Program Files (x86)\Steam\steamapps\common\Starfield\Data\Scripts\`
+Copy both files from `Data` to the game's `Data` folder and enable the plugin:
+
+- `FastTravelRestrictions.esm`
+- `FastTravelRestrictions - Main.ba2`
+
+SFSE is not needed. As with any mod not from Creations, achievements are disabled.
+
+## Uninstallation
+
+Set Fast Travel Mode to Permissive, save, then remove both files.
 
 ## Building from source
 
-Requires the Papyrus Compiler from the Starfield Creation Kit.
+Requires the Starfield Creation Kit (Papyrus Compiler and Archive2). Close the Creation Kit and the game first.
 
-Run each step manually:
-- `src\Compile.cmd` — compile the script → `output\FastTravelRestrictions.pex`
-- `esp\Pack.cmd` — pack the `.pex` into `output\FastTravelRestrictions - Main.ba2`
+1. `src\Compile.cmd`: compiles the script to `output\FastTravelRestrictions.pex`.
+2. `src\Localize.cmd`: builds `output\FastTravelRestrictions.esm` from `esp\FastTravelRestrictions.esp` and the string tables in `output\Strings` from `loc\<lang>.txt`.
+3. `src\Pack.cmd`: packs the script and the strings into `output\FastTravelRestrictions - Main.ba2`.
 
 ## Project structure
 
 ```
-src/                  Papyrus source script and Starfield base imports
-esp/                  ESP plugin
-images/               Mod thumbnail and title images
+src/        Papyrus script, base game imports and build scripts
+esp/        Plugin source (.esp), edited in the Creation Kit
+loc/        Translations: one file per language, English<TAB>translation
+images/     Mod page images
+release/    Packaged release
 ```
 
 ## License

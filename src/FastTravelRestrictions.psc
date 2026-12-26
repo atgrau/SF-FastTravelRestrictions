@@ -1,239 +1,984 @@
 ScriptName FastTravelRestrictions Extends ReferenceAlias
 
-; Fast travel available only when player is in space and in the pilot seat.
-; FTR_GPO_ModEnabled:      enable/disable the mod.
-; FTR_GPO_FarTravel:       disable/enable intra-system travel (default on = disabled).
-; FTR_GPO_DisableFastTravelOnFoot: disable/enable surface fast travel (default on = disabled).
-; FTR_GPO_RequirePilotSeat:  require pilot seat to fast travel.
-; FTR_GPO_RequireGravDrive:  cruise mode requires grav drive.
+; Fast Travel Restrictions: transit fees and travel restrictions.
+;
+; Gameplay options:
+;   FTR_GPO_Mode     Preset that sets every step of a trip at once. Step
+;                    levels (foot / takeoff / space / pilot seat):
+;                      0 Permissive   0 / 0 / 0 / 0
+;                      1 Streamlined  0 / 1 / 2 / 0
+;                      2 Realistic    1 / 1 / 2 / 0
+;                      3 Immersive    3 / 3 / 2 / 0
+;                      4 Simulation   3 / 3 / 3 / 1
+;                    Foot: 0 free, 1 FeeFootLow, 2 FeeFootHigh, 3 blocked on
+;                    a surface outside the ship (from the ship: FeeFootHigh).
+;                    Takeoff: 0 free, 1 FeeTakeoffLow, 2 FeeTakeoffHigh,
+;                    3 manual (star map only from a flying ship).
+;                    Space: 0 free, 2 FeeOtherPlanet / FeeOtherSystem + cargo,
+;                    3 cruise only inside a system.
+;                    Pilot seat: 1 = star map only from the pilot seat.
+;   FTR_GPO_Notices  Fee and debt notifications: 0 shown, 1 hidden.
+;
+; Rules:
+; - No holes: every level that grants XP comes with a real charge or block.
+; - One charge per trip, adding every skipped step:
+;     walking   the trip starts on a surface or station outside the player
+;               ship (foot fee), or a fast travel on foot (map/scanner)
+;     departure from a surface, a station or a docked ship (takeoff fee)
+;     arrival   on another planet without its orbit, or in another system
+;               without an animated grav jump (space fees)
+;     cargo     ship max cargo capacity * FeeCargoFactor, once per trip, only
+;               with space level 2-3 and a departure or arrival fee.
+;   A blocked step cannot happen; if it happens anyway (block not applied),
+;   it pays the highest fee of its option.
+; - When in doubt, do not charge: no ship travel event, no ship fee; no map or
+;   scanner menu right before a fast travel, no foot fee (tram, elevators,
+;   quest moves, doors and boarding never charge).
+; - Unpaid fees become transit debt, collected automatically.
+;
+; Trip tracking
+; -------------
+; Every star map trip of the player ship (OnShipFarTravel = same system,
+; OnShipGravJump = another system, OnShipLanding) is tracked as one trip and
+; charged once when it ends. Events of one trip can arrive in any order, so
+; the logic only relies on which events were seen, never on their order.
+; Origin and destination come from the PLAYER, not the ship. The origin is a
+; snapshot of the player's position taken while stable (same location for two
+; consecutive polls, no trip in progress).
+;
+; Blocks (input layer, tested in game)
+; ------------------------------------
+;   EnableFastTravel(False) on a surface      foot travel blocked
+;   EnableFarTravel(False) + EnableGravJump(False)  star map blocked
+;   EnableFarTravel(False) everywhere         cruise only (with
+;                                             SetCruiseModeRequiresFarTravel(False))
 
-;-- Variables ---------------------------------------
+;-- Fees in credits -----------------------------------------------------------------
+Float Property FeeFootLow = 500.0 Auto Const Hidden
+Float Property FeeFootHigh = 1000.0 Auto Const Hidden
+Float Property FeeTakeoffLow = 500.0 Auto Const Hidden
+Float Property FeeTakeoffHigh = 1000.0 Auto Const Hidden
+Float Property FeeOtherPlanet = 1000.0 Auto Const Hidden
+Float Property FeeOtherSystem = 2000.0 Auto Const Hidden
+; Surcharge of an unauthorized jump: a step the options block that the game
+; let through (it cannot be blocked).
+Float Property FeeUnauthorized = 10000.0 Auto Const Hidden
+; Health cost: lowest health left (fraction of max health).
+Float Property HealthFloorFactor = 0.1 Auto Const Hidden
+Float Property FeeCargoFactor = 0.5 Auto Const Hidden
+
+;-- Option defaults (used when an option is not set) ------------------------------
+Int Property DefaultMode = 1 Auto Const Hidden
+
+; Unpaid fees become transit debt, collected every this many polls (seconds).
+Int Property DebtCollectIntervalPolls = 10 Auto Const Hidden
+; A fast travel counts as "on foot" when the map or the scanner was open or
+; closed at most this many real seconds before it.
+Float Property FootMenuWindow = 3.0 Auto Const Hidden
+; Wait before charging a fast travel on foot, in case it turns out to be a
+; star map trip of the ship (then the trip charges the walking step).
+Float Property FootFinalizeDelay = 3.0 Auto Const Hidden
+
+; ITM_Credits_Down_WEF (Starfield.esm), the vanilla credits removal sound.
+Int Property CreditsDownSoundFormID = 0x0015539E Auto Const Hidden
+
+; Shows every travel event as a notification and in the Papyrus log.
+; Turn off for release.
+Bool Property DebugTrace = False Auto Const Hidden
+; Shows "[FTR] Mod installed" when the mod starts on a save. Turn off for release.
+Bool Property DebugInstallNotice = False Auto Const Hidden
+
+;-- Timers ------------------------------------------------------------------------
+Int Property PollTimerID = 1 Auto Const Hidden
+Int Property FinalizeTimerID = 2 Auto Const Hidden
+Int Property TripTimeoutTimerID = 3 Auto Const Hidden
+Int Property FootTimerID = 4 Auto Const Hidden
+Int Property SnapshotTimerID = 5 Auto Const Hidden
+; Wait after the last arrival event before closing the trip, in case more
+; events of the same trip (e.g. a landing) follow.
+Float Property TripFinalizeDelay = 2.0 Auto Const Hidden
+; Safety net: close a trip whose end events never arrived.
+Float Property TripTimeoutSeconds = 120.0 Auto Const Hidden
+
+;-- Variables ---------------------------------------------------------------------
+; Legacy input layers, kept only so old saves can delete them (MigrateLegacy):
+; 2.x travel blocks and the 3.0 test builds.
 inputEnableLayer LocalSystemTravel
+inputEnableLayer testLayer
+; Current travel blocks; None when nothing is blocked.
+inputEnableLayer travelLayer
+Int appliedBlocks = -1
 Bool bModEnabled = False
-Bool bPlayerInShipPilotSeat = False
-Bool bPlayerOnSurface = False
-Bool bGravJumpPending = False
-Bool bManualGravJumpArrivalPending = False
-Bool bDeathInProgress = False
 SpaceshipReference lastShipRef = None
-Planet lastKnownOrbitPlanet = None
 
-;-- Properties --------------------------------------
+; Player position snapshot (trip origin).
+Location pollLastLocation = None
+Bool bSnapOnSurface = False
+Bool bSnapInStation = False
+Bool bSnapAboardShip = False
+Bool bSnapInPilotSeat = False
+Planet snapPlanet = None
+
+; Map / scanner menus, to tell a fast travel on foot from scripted moves.
+Bool bMapOpen = False
+Bool bScannerOpen = False
+Float travelMenuClosedTime = -1000.0
+Float fastTravelTime = 0.0
+Bool bFootTravelPending = False
+Location snapCandidateLocation = None
+String lastSnapLog = ""
+
+; Unpaid transit fees, collected automatically when the player has credits.
+Int transitDebt = 0
+Int pollsSinceDebtCollect = 0
+
+; Current trip.
+Bool bTripActive = False
+Bool bTripOriginSurface = False
+Bool bTripOriginStation = False
+Bool bTripOriginAboard = False
+Bool bTripOriginSeat = False
+Planet tripOriginPlanet = None
+Bool bFarTravelDeparted = False
+Bool bFarTravelArrived = False
+Bool bJumpSeen = False
+Bool bJumpAnimated = False
+Bool bJumpDone = False
+Bool bJumpFailed = False
+Bool bLandingInProgress = False
+
+;-- Properties --------------------------------------------------------------------
 ReferenceAlias Property PlayerShip Auto Const mandatory
-Message Property WelcomeMsg Auto Const
-Message Property NeedToBeInOrbitMsg Auto Const
-Message Property NeedToTakeOffMsg Auto Const
-Message Property ModEnabledMsg Auto Const
-Message Property ModDisabledMsg Auto Const
+LocationRefType Property Ship_PilotSeat_RefType Auto Const
 Message Property ModUninstalledMsg Auto Const
-Message Property IntraSystemDisabledMsg Auto Const
-Message Property IntraSystemEnabledMsg Auto Const
-Message Property FastTravelOnFootDisabledMsg Auto Const
-Message Property FastTravelOnFootEnabledMsg Auto Const
-Message Property PilotSeatRequiredMsg Auto Const
-Message Property PilotSeatNotRequiredMsg Auto Const
-Message Property GravDriveRequiredMsg Auto Const
-Message Property GravDriveNotRequiredMsg Auto Const
-ImageSpaceModifier Property Pitch_Black_Imod Auto Const
-LocationRefType Property Ship_PilotSeat_RefType Auto
-GameplayOption Property FTR_GPO_ModEnabled Auto Const
-GameplayOption Property FTR_GPO_FarTravel Auto Const
-GameplayOption Property FTR_GPO_DisableFastTravelOnFoot Auto Const
-GameplayOption Property FTR_GPO_RequirePilotSeat Auto Const
-GameplayOption Property FTR_GPO_RequireGravDrive Auto Const
+; Fee notifications (not message boxes); %.0f placeholders for the numbers.
+Message Property FootFeeMsg Auto Const
+Message Property FootFeeDebtMsg Auto Const
+Message Property SystemFeeMsg Auto Const
+Message Property SystemFeeDebtMsg Auto Const
+Message Property InterstellarFeeMsg Auto Const
+Message Property InterstellarFeeDebtMsg Auto Const
+Message Property DebtPartialMsg Auto Const
+Message Property DebtPaidMsg Auto Const
+Message Property UnauthorizedMsg Auto Const
+Message Property UnauthorizedDebtMsg Auto Const
+GameplayOption Property FTR_GPO_Mode Auto Const
+; Fee and debt notifications: 0 Shown, 1 Hidden (the credits sound stays).
+GameplayOption Property FTR_GPO_Notices Auto Const
+; Shortcut cost: 0 Credits, 1 Health (environmental damage and afflictions).
+GameplayOption Property FTR_GPO_Cost Auto Const
+; Base game: environmental gameplay quest (afflictions), environmental damage
+; (yellow health bar) and health.
+Quest Property SQ_ENV Auto Const
+ActorValue Property EnvDmg Auto Const
+ActorValue Property Health Auto Const
+Message Property HealthTollMsg Auto Const
+Message Property UnauthorizedHealthMsg Auto Const
+; Screen flash for environmental damage (base game ExplosionRadioactiveImod).
+ImageSpaceModifier Property EnvDamageImod Auto Const
 
-;-- Events ---------------------------------------
+;-- Events ------------------------------------------------------------------------
 
 Event OnAliasInit()
-  Self.RegisterForGameplayOptionChangedEvent()
   Self.RegisterForMenuOpenCloseEvent("FaderMenu")
-  WelcomeMsg.Show(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
 EndEvent
 
 Event OnAliasShutdown()
   Self.UnregisterShipEvents()
   Self.UnregisterForGameplayOptionChangedEvent()
   Self.UnregisterForAllMenuOpenCloseEvents()
-  Self.CancelTimer(1)
-  Self.ResetTravelRestrictions()
+  Self.UnregisterForPlayerTeleport()
+  Self.CancelTimer(PollTimerID)
+  Self.ResetTrip()
+  Self.RemoveTravelLayer()
+  Self.MigrateLegacy()
   bModEnabled = False
   ModUninstalledMsg.ShowAsHelpMessage("", 5.0, 0.0, 1)
 EndEvent
 
-; FaderMenu closes when the game finishes loading — reliable init point.
 Event OnMenuOpenCloseEvent(String asMenuName, Bool abOpening)
-  If asMenuName == "FaderMenu" && !abOpening
-    If FTR_GPO_ModEnabled == None || FTR_GPO_ModEnabled.GetValue() == 1.0
-      If !bModEnabled
-        Self.EnableMod()
-      EndIf
+  ; FaderMenu closes when the game finishes loading: reliable init point.
+  If asMenuName == "FaderMenu"
+    If !abOpening && !bModEnabled
+      Self.EnableMod()
+    EndIf
+  ElseIf asMenuName == "GalaxyStarMapMenu" || asMenuName == "MonocleMenu"
+    If asMenuName == "GalaxyStarMapMenu"
+      bMapOpen = abOpening
     Else
-      If bModEnabled
-        Self.DisableMod()
-      EndIf
+      bScannerOpen = abOpening
+    EndIf
+    If !abOpening
+      travelMenuClosedTime = Utility.GetCurrentRealTime()
     EndIf
   EndIf
-EndEvent
-
-Event OnGameplayOptionChanged(GameplayOption[] aChangedOptions)
-  Int i = 0
-  While i < aChangedOptions.Length
-    If FTR_GPO_ModEnabled != None && aChangedOptions[i] == FTR_GPO_ModEnabled
-      If FTR_GPO_ModEnabled.GetValue() == 1.0
-        If !bModEnabled
-          Self.EnableMod()
-        EndIf
-      Else
-        Self.DisableMod()
-      EndIf
-    ElseIf FTR_GPO_FarTravel != None && aChangedOptions[i] == FTR_GPO_FarTravel && bModEnabled
-      If FTR_GPO_FarTravel.GetValue() == 1.0
-        IntraSystemDisabledMsg.ShowAsHelpMessage("", 5.0, 0.0, 1)
-      Else
-        IntraSystemEnabledMsg.ShowAsHelpMessage("", 5.0, 0.0, 1)
-      EndIf
-      Self.UpdateTravelRestrictions()
-    ElseIf FTR_GPO_DisableFastTravelOnFoot != None && aChangedOptions[i] == FTR_GPO_DisableFastTravelOnFoot && bModEnabled
-      If FTR_GPO_DisableFastTravelOnFoot.GetValue() == 1.0
-        FastTravelOnFootDisabledMsg.ShowAsHelpMessage("", 5.0, 0.0, 1)
-      Else
-        FastTravelOnFootEnabledMsg.ShowAsHelpMessage("", 5.0, 0.0, 1)
-      EndIf
-      Self.UpdateTravelRestrictions()
-    ElseIf FTR_GPO_RequirePilotSeat != None && aChangedOptions[i] == FTR_GPO_RequirePilotSeat && bModEnabled
-      If FTR_GPO_RequirePilotSeat.GetValue() == 1.0
-        PilotSeatRequiredMsg.ShowAsHelpMessage("", 5.0, 0.0, 1)
-      Else
-        PilotSeatNotRequiredMsg.ShowAsHelpMessage("", 5.0, 0.0, 1)
-      EndIf
-      Self.UpdateTravelRestrictions()
-    ElseIf FTR_GPO_RequireGravDrive != None && aChangedOptions[i] == FTR_GPO_RequireGravDrive && bModEnabled
-      If FTR_GPO_RequireGravDrive.GetValue() == 1.0
-        GravDriveRequiredMsg.ShowAsHelpMessage("", 5.0, 0.0, 1)
-      Else
-        GravDriveNotRequiredMsg.ShowAsHelpMessage("", 5.0, 0.0, 1)
-      EndIf
-      Self.UpdateTravelRestrictions()
-    EndIf
-    i += 1
-  EndWhile
 EndEvent
 
 Event OnTimer(Int aiTimerID)
-  If aiTimerID == 1
+  If aiTimerID == PollTimerID
     Self.RegisterShipEvents()
-    Self.UpdateTravelRestrictions()
-    Self.StartTimer(1.0, 1)
+    Self.UpdateTravelLayer()
+    Self.UpdatePlayerSnapshot()
+    Self.CollectTransitDebt()
+    Self.StartTimer(1.0, PollTimerID)
+  ElseIf aiTimerID == FinalizeTimerID
+    Self.FinalizeTrip("arrival")
+  ElseIf aiTimerID == TripTimeoutTimerID
+    Self.FinalizeTrip("timeout")
+  ElseIf aiTimerID == FootTimerID
+    Self.FinalizeFootTravel()
+  ElseIf aiTimerID == SnapshotTimerID
+    Self.SnapshotAfterLocationChange()
   EndIf
 EndEvent
 
+; Re-reads the player position after loading a save (the snapshot stored in
+; the save is already valid; this only refreshes it).
+Event OnPlayerLoadGame()
+  Self.MigrateLegacy()
+  If bModEnabled
+    Self.RegisterTravelEvents()
+    appliedBlocks = -1
+    Self.UpdateTravelLayer()
+    Self.StartTimer(1.0, PollTimerID)
+    If !bTripActive
+      Self.TakePlayerSnapshot()
+      pollLastLocation = Game.GetPlayer().GetCurrentLocation()
+    EndIf
+    Self.Log("Game loaded: onSurface=" + bSnapOnSurface + " inStation=" + bSnapInStation + " aboard=" + bSnapAboardShip + " planet=" + snapPlanet)
+  EndIf
+EndEvent
+
+; Options changed in the settings menu.
+Event OnGameplayOptionChanged(GameplayOption[] aChangedOptions)
+  Self.Log("Options changed")
+  Self.UpdateTravelLayer()
+EndEvent
+
 Event OnLocationChange(Location akOldLoc, Location akNewLoc)
-  If !Self.HandleIllegalTravel(akOldLoc, akNewLoc)
-    Self.UpdateTravelRestrictions()
+  Self.Log("Player location: " + akOldLoc + " -> " + akNewLoc)
+  Self.UpdateTravelLayer()
+  ; Walking in or out of the ship: refresh the trip origin soon, the player
+  ; may open the star map (which pauses the poll) right away.
+  If bModEnabled && !bTripActive
+    snapCandidateLocation = akNewLoc
+    Self.StartTimer(1.0, SnapshotTimerID)
   EndIf
 EndEvent
 
 Event OnSit(ObjectReference akFurniture)
-  If akFurniture.HasRefType(Ship_PilotSeat_RefType)
-    bPlayerInShipPilotSeat = True
-    Self.UpdateTravelRestrictions()
+  Self.UpdateTravelLayer()
+  If bModEnabled && !bTripActive
+    Self.TakePlayerSnapshot()
   EndIf
 EndEvent
 
 Event OnGetUp(ObjectReference akFurniture)
-  bPlayerInShipPilotSeat = False
-  Self.UpdateTravelRestrictions()
-EndEvent
-
-Event ReferenceAlias.OnLocationChange(ReferenceAlias akSender, Location akOldLoc, Location akNewLoc)
-  If akSender == PlayerShip
-    If Self.HandleIllegalTravel(akOldLoc, akNewLoc)
-      Return
-    EndIf
+  Self.UpdateTravelLayer()
+  If bModEnabled && !bTripActive
+    Self.TakePlayerSnapshot()
   EndIf
-  Self.UpdateTravelRestrictions()
 EndEvent
 
-Event SpaceshipReference.OnShipSystemPowerChange(SpaceshipReference akSender, ActorValue akSystem, Bool abAddPower, Bool abDamagedRelated)
-  Self.UpdateTravelRestrictions()
+; Fast travel of the player: map, scanner, but also the New Atlantis tram and
+; other scripted fast travels. Only the ones right after the map or the
+; scanner are the player's own.
+; The menu close event arrives after this one, so the menu check is done when
+; the fast travel is finalized.
+Event OnPlayerFastTravel()
+  Self.Log("Fast travel: trip=" + bTripActive + " on=" + bModEnabled)
+  If !bModEnabled || bTripActive
+    Return
+  EndIf
+  fastTravelTime = Utility.GetCurrentRealTime()
+  bFootTravelPending = True
+  Self.StartTimer(FootFinalizeDelay, FootTimerID)
 EndEvent
 
+; Required registration for OnPlayerFastTravel; teleports themselves are not used.
+Event OnPlayerTeleport()
+EndEvent
+
+; Same system travel. States: 0 = departure, 1 = arrival (any order).
 Event SpaceshipReference.OnShipFarTravel(SpaceshipReference akSender, Location aDepartureLocation, Location aArrivalLocation, Int aState)
+  Self.Log("FarTravel state " + aState + " " + aDepartureLocation + " -> " + aArrivalLocation)
+  Self.BeginTrip()
   If aState == 0
-    Self.UpdateKnownOrbitPlanet(aDepartureLocation)
+    bFarTravelDeparted = True
   ElseIf aState == 1
-    If !Self.HandleIllegalTravel(aDepartureLocation, aArrivalLocation)
-      Self.UpdateKnownOrbitPlanet(aArrivalLocation)
-      Self.UpdateTravelRestrictions()
-    EndIf
+    bFarTravelArrived = True
   EndIf
+  Self.MaybeScheduleFinalize()
 EndEvent
 
 Event SpaceshipReference.OnShipLanding(SpaceshipReference akSender, Bool abComplete)
-  bPlayerOnSurface = True
-  bManualGravJumpArrivalPending = False
-  If abComplete
-    If !Self.HandleIllegalTravel(None, None)
-      Self.UpdateTravelRestrictions()
-    EndIf
+  Self.Log("Landing complete=" + abComplete)
+  If !abComplete
+    Self.BeginTrip()
+    bLandingInProgress = True
+    Self.CancelTimer(FinalizeTimerID)
+  Else
+    bLandingInProgress = False
+    Self.FinalizeTrip("landing")
   EndIf
 EndEvent
 
-Event SpaceshipReference.OnShipTakeOff(SpaceshipReference akSender, Bool abComplete)
-  bPlayerOnSurface = False
-  Self.UpdateKnownOrbitPlanet(None)
-  Self.UpdateTravelRestrictions()
-EndEvent
-
-; Star map shortcuts skip state 1 (animation): 0 -> 2.
-; Manual grav drive fires all states: 0 -> 1 -> 2.
-; States: 0=Initiated, 1=AnimStarted, 2=Completed, 3=Failed
+; Another system. States: 0 = initiated, 1 = animation started, 2 = completed,
+; 3 = failed (any order). Star map shortcuts skip state 1.
 Event SpaceshipReference.OnShipGravJump(SpaceshipReference akSender, Location aDestination, Int aState)
-  If aState == 0
-    bGravJumpPending = True
-    bManualGravJumpArrivalPending = False
-  ElseIf aState == 1
-    bGravJumpPending = False
-    bManualGravJumpArrivalPending = True
-    Self.UpdateTravelRestrictions()
+  Self.Log("GravJump state " + aState + " -> " + aDestination)
+  Self.BeginTrip()
+  bJumpSeen = True
+  If aState == 1
+    bJumpAnimated = True
   ElseIf aState == 2
-    If bGravJumpPending
-      bGravJumpPending = False
-      bManualGravJumpArrivalPending = False
-      Self.PreventFastTravel(NeedToBeInOrbitMsg)
-    EndIf
+    bJumpDone = True
   ElseIf aState == 3
-    bGravJumpPending = False
-    bManualGravJumpArrivalPending = False
-    Self.UpdateTravelRestrictions()
+    bJumpDone = True
+    bJumpFailed = True
   EndIf
+  Self.MaybeScheduleFinalize()
 EndEvent
 
-;-- Functions ---------------------------------------
+;-- Options -----------------------------------------------------------------------
+
+; Level of a slider option (0, 1, 2...), or aiDefault when the option is not set.
+Int Function GetLevel(GameplayOption akOption, Int aiDefault)
+  If akOption == None
+    Return aiDefault
+  EndIf
+  Return (akOption.GetValue() + 0.5) as Int
+EndFunction
+
+Int Function GetMode()
+  Return Self.GetLevel(FTR_GPO_Mode, DefaultMode)
+EndFunction
+
+Int Function GetFootLevel()
+  Int mode = Self.GetMode()
+  If mode >= 3
+    Return 3
+  ElseIf mode == 2
+    Return 1
+  EndIf
+  Return 0
+EndFunction
+
+Int Function GetTakeoffLevel()
+  Int mode = Self.GetMode()
+  If mode >= 3
+    Return 3
+  ElseIf mode >= 1
+    Return 1
+  EndIf
+  Return 0
+EndFunction
+
+Int Function GetSpaceLevel()
+  Int mode = Self.GetMode()
+  If mode >= 4
+    Return 3
+  ElseIf mode >= 1
+    Return 2
+  EndIf
+  Return 0
+EndFunction
+
+Bool Function IsPilotSeatRequired()
+  Return Self.GetMode() >= 4
+EndFunction
+
+;-- Travel blocks -----------------------------------------------------------------
+
+; True when the player is seated in a ship pilot seat.
+Bool Function IsPlayerInPilotSeat()
+  ObjectReference seat = Game.GetPlayer().GetFurnitureUsing()
+  Return seat != None && Ship_PilotSeat_RefType != None && seat.HasRefType(Ship_PilotSeat_RefType)
+EndFunction
+
+; Applies the blocks of the current options to the player's situation.
+; Blocks (bit flags): 1 = fast travel, 2 = far travel (same system star map),
+; 4 = grav jump.
+Function UpdateTravelLayer()
+  If !bModEnabled
+    Return
+  EndIf
+  Bool bInSpace = Self.IsPlayerInSpace()
+  Bool bInPilotSeat = Self.IsPlayerInPilotSeat()
+  ; Flying (undocked) player ship, with the player aboard.
+  Bool bFlying = bInSpace && Self.IsPlayerAboardOwnShip() && !Self.IsPlayerShipDocked()
+
+  Bool bBlockFast = False
+  Bool bBlockFar = False
+  Bool bBlockJump = False
+  ; Foot travel blocked: no fast travel on a surface outside the player ship
+  ; (it would also block the star map). Fast travel from the ship pays the
+  ; highest foot fee.
+  If Self.GetFootLevel() >= 3 && !bInSpace && !Self.IsPlayerAboardOwnShip()
+    bBlockFast = True
+  EndIf
+  ; Manual takeoff: star map only from a flying ship. On a surface the star
+  ; map can still reach the orbit of the current planet: aboard, only fast
+  ; travel blocking stops it (manual takeoff still works). Outside the ship it
+  ; cannot be blocked (fast travel there is up to the foot travel option): it
+  ; pays the highest takeoff fee.
+  If Self.GetTakeoffLevel() >= 3 && !bFlying
+    bBlockFar = True
+    bBlockJump = True
+    If !bInSpace && Self.IsPlayerAboardOwnShip()
+      bBlockFast = True
+    EndIf
+  EndIf
+  ; Cruise only: no star map travel inside a system.
+  If Self.GetSpaceLevel() >= 3
+    bBlockFar = True
+  EndIf
+  ; Pilot seat required: star map only from the pilot seat. The star map can
+  ; still reach the orbit of the current planet: aboard, fast travel blocking
+  ; stops it; outside the ship it pays the highest takeoff fee.
+  If Self.IsPilotSeatRequired() && !bInPilotSeat
+    bBlockFar = True
+    bBlockJump = True
+    If Self.IsPlayerAboardOwnShip()
+      bBlockFast = True
+    EndIf
+  EndIf
+
+  Int blocks = 0
+  If bBlockFast
+    blocks += 1
+  EndIf
+  If bBlockFar
+    blocks += 2
+  EndIf
+  If bBlockJump
+    blocks += 4
+  EndIf
+  If blocks == appliedBlocks
+    Return
+  EndIf
+  appliedBlocks = blocks
+  Self.Log("Blocks: fast=" + bBlockFast + " far=" + bBlockFar + " jump=" + bBlockJump)
+
+  If blocks == 0
+    Self.RemoveTravelLayer()
+    appliedBlocks = 0
+    Return
+  EndIf
+  If travelLayer == None
+    travelLayer = inputEnableLayer.Create()
+  EndIf
+  travelLayer.EnableFastTravel(!bBlockFast)
+  travelLayer.EnableFarTravel(!bBlockFar)
+  travelLayer.EnableGravJump(!bBlockJump)
+  ; Keeps cruise mode available while far travel is blocked.
+  travelLayer.SetCruiseModeRequiresFarTravel(!bBlockFar)
+EndFunction
+
+Function RemoveTravelLayer()
+  If travelLayer != None
+    travelLayer.EnableFastTravel(True)
+    travelLayer.EnableFarTravel(True)
+    travelLayer.EnableGravJump(True)
+    travelLayer.SetCruiseModeRequiresFarTravel(True)
+    travelLayer.Delete()
+    travelLayer = None
+  EndIf
+  appliedBlocks = -1
+EndFunction
+
+;-- Player position ---------------------------------------------------------------
+
+; True when the player is in space, including inside a ship that is in space.
+Bool Function IsPlayerInSpace()
+  Actor player = Game.GetPlayer()
+  If player.IsInSpace()
+    Return True
+  EndIf
+  SpaceshipReference playerShipRef = player.GetCurrentShipRef()
+  Return playerShipRef != None && playerShipRef.IsInSpace()
+EndFunction
+
+; Takes a snapshot of the player's position once it is stable (same location
+; on two consecutive polls) and no trip is in progress. It is the origin of
+; the next trip.
+Function UpdatePlayerSnapshot()
+  If bTripActive
+    Return
+  EndIf
+  Actor player = Game.GetPlayer()
+  Location currentLoc = player.GetCurrentLocation()
+  If currentLoc == pollLastLocation
+    Self.TakePlayerSnapshot()
+  EndIf
+  pollLastLocation = currentLoc
+EndFunction
+
+; Takes the snapshot 1 s after a location change if no trip started and the
+; player is still there (a trip also changes the location).
+Function SnapshotAfterLocationChange()
+  If bTripActive || snapCandidateLocation == None
+    Return
+  EndIf
+  If Game.GetPlayer().GetCurrentLocation() == snapCandidateLocation
+    Self.TakePlayerSnapshot()
+    pollLastLocation = snapCandidateLocation
+  EndIf
+  snapCandidateLocation = None
+EndFunction
+
+Function TakePlayerSnapshot()
+  Bool bInSpace = Self.IsPlayerInSpace()
+  bSnapOnSurface = !bInSpace
+  bSnapAboardShip = Self.IsPlayerAboardOwnShip()
+  bSnapInPilotSeat = Self.IsPlayerInPilotSeat()
+  ; "Station": in space and either off the player ship or aboard it while
+  ; docked. Only a flying (undocked) player ship counts as a legal origin.
+  bSnapInStation = bInSpace && (!bSnapAboardShip || Self.IsPlayerShipDocked())
+  snapPlanet = Game.GetPlayer().GetCurrentPlanet()
+  If DebugTrace
+    String snap = bSnapOnSurface + "/" + bSnapInStation + "/" + bSnapAboardShip + "/" + bSnapInPilotSeat + "/" + snapPlanet
+    If snap != lastSnapLog
+      lastSnapLog = snap
+      Self.Log("Snapshot surface/station/aboard/seat/planet: " + snap)
+    EndIf
+  EndIf
+EndFunction
+
+; True when the player is inside the current player ship.
+Bool Function IsPlayerAboardOwnShip()
+  SpaceshipReference currentShip = PlayerShip.GetShipRef()
+  Return currentShip != None && Game.GetPlayer().GetCurrentShipRef() == currentShip
+EndFunction
+
+Bool Function IsPlayerShipDocked()
+  SpaceshipReference currentShip = PlayerShip.GetShipRef()
+  Return currentShip != None && currentShip.IsDocked()
+EndFunction
+
+;-- Fast travel on foot -----------------------------------------------------------
+
+; Charges a fast travel on foot that did not turn into a ship trip.
+Function FinalizeFootTravel()
+  If !bFootTravelPending
+    Return
+  EndIf
+  bFootTravelPending = False
+  If bTripActive
+    Return
+  EndIf
+  ; Map or scanner closed shortly before the fast travel, or right after it.
+  Bool bFromMenu = bMapOpen || bScannerOpen || travelMenuClosedTime >= fastTravelTime - FootMenuWindow
+  Self.Log("Foot travel: fromMenu=" + bFromMenu + " closed=" + (travelMenuClosedTime - fastTravelTime))
+  If !bFromMenu
+    Return
+  EndIf
+  Int fee = Self.GetFootFee() as Int
+  Self.Log("Foot travel fee: " + fee)
+  If fee <= 0
+    Return
+  EndIf
+  If Self.IsHealthCost()
+    ; On foot: no environmental damage, only a chance of affliction.
+    Self.ApplyHealthCost(0.0, 25, False)
+    Return
+  EndIf
+  Int charged = Self.TakeCredits(fee)
+  Int unpaid = fee - charged
+  transitDebt += unpaid
+  If unpaid > 0
+    Self.Notify(FootFeeDebtMsg, "Fast travel fee: -" + charged + " credits (" + unpaid + " added to transit debt)", charged, unpaid)
+  Else
+    Self.Notify(FootFeeMsg, "Fast travel fee: -" + charged + " credits", charged, 0)
+  EndIf
+EndFunction
+
+; Foot fee of the current level. Blocked (3) pays the highest fee if a fast
+; travel on foot happens anyway.
+Float Function GetFootFee()
+  Int level = Self.GetFootLevel()
+  If level == 1
+    Return FeeFootLow
+  ElseIf level >= 2
+    Return FeeFootHigh
+  EndIf
+  Return 0.0
+EndFunction
+
+Float Function GetTakeoffFee()
+  Int level = Self.GetTakeoffLevel()
+  If level == 1
+    Return FeeTakeoffLow
+  ElseIf level >= 2
+    Return FeeTakeoffHigh
+  EndIf
+  Return 0.0
+EndFunction
+
+;-- Trip tracking -----------------------------------------------------------------
+
+; Starts tracking a trip from the player snapshot, unless one is in progress.
+Function BeginTrip()
+  If !bModEnabled || bTripActive
+    Return
+  EndIf
+  bTripActive = True
+  ; A fast travel on foot that becomes a ship trip is charged by the trip.
+  bFootTravelPending = False
+  Self.CancelTimer(FootTimerID)
+  bTripOriginSurface = bSnapOnSurface
+  bTripOriginStation = bSnapInStation
+  bTripOriginAboard = bSnapAboardShip
+  bTripOriginSeat = bSnapInPilotSeat
+  tripOriginPlanet = snapPlanet
+  bFarTravelDeparted = False
+  bFarTravelArrived = False
+  bJumpSeen = False
+  bJumpAnimated = False
+  bJumpDone = False
+  bJumpFailed = False
+  bLandingInProgress = False
+  Self.StartTimer(TripTimeoutSeconds, TripTimeoutTimerID)
+  Self.Log("Trip start: fromSurface=" + bTripOriginSurface + " fromStation=" + bTripOriginStation + " aboard=" + bTripOriginAboard + " seat=" + bTripOriginSeat + " planet=" + tripOriginPlanet)
+EndFunction
+
+; (Re)starts the finalize countdown once no part of the trip is still in
+; progress: a departure without arrival, a grav jump not completed, or a
+; landing not completed.
+Function MaybeScheduleFinalize()
+  If !bTripActive
+    Return
+  EndIf
+  Self.CancelTimer(FinalizeTimerID)
+  If bLandingInProgress
+    Return
+  EndIf
+  If bJumpSeen && !bJumpDone
+    Return
+  EndIf
+  If bFarTravelDeparted && !bFarTravelArrived
+    Return
+  EndIf
+  Self.StartTimer(TripFinalizeDelay, FinalizeTimerID)
+EndFunction
+
+; Works out the skipped steps of the finished trip and charges them.
+Function FinalizeTrip(String asReason)
+  If !bTripActive
+    Return
+  EndIf
+  Bool bArrivedOnSurface = !Self.IsPlayerInSpace()
+  Planet arrivalPlanet = Game.GetPlayer().GetCurrentPlanet()
+
+  Bool bJumped = bJumpSeen && bJumpDone && !bJumpFailed
+  Bool bFromGround = bTripOriginSurface || bTripOriginStation
+  ; Another system without an animated grav jump from a flying ship.
+  Bool bOtherSystem = bJumped && (bArrivedOnSurface || bFromGround || !bJumpAnimated)
+  ; Same system, landing on another planet without reaching its orbit.
+  Bool bOtherPlanet = !bJumped && bArrivedOnSurface && arrivalPlanet != None && tripOriginPlanet != None && arrivalPlanet != tripOriginPlanet
+  ; Surface -> surface of the same planet.
+  Bool bSamePlanet = !bJumped && bTripOriginSurface && bArrivedOnSurface && arrivalPlanet != None && arrivalPlanet == tripOriginPlanet
+  ; Skipped takeoff. Within the same planet the ship trip counts as atmospheric
+  ; flight (free); on foot it is a fast travel on foot (bWalked).
+  Bool bDeparture = bFromGround && !bSamePlanet && (!bJumped || bOtherSystem)
+  ; On foot: walking to the ship, also when the map sends the ship to another
+  ; point of the same planet.
+  Bool bWalked = (bDeparture || bSamePlanet) && !bTripOriginAboard
+  ; Unauthorized jumps: blocked steps the game let through. A takeoff from
+  ; outside the ship (the star map can reach the orbit of the current planet),
+  ; or leaving the system without the grav jump animation in cruise only.
+  Bool bTakeoffUnauthorized = bDeparture && (Self.GetTakeoffLevel() >= 3 || (Self.IsPilotSeatRequired() && !bTripOriginSeat))
+  Bool bSpaceUnauthorized = Self.GetSpaceLevel() >= 3 && (bOtherSystem || bOtherPlanet)
+
+  Self.Log("Trip end (" + asReason + "): toSurface=" + bArrivedOnSurface + " planet=" + arrivalPlanet + " jump=" + bJumped + " animated=" + bJumpAnimated + " departure=" + bDeparture + " walked=" + bWalked + " otherPlanet=" + bOtherPlanet + " otherSystem=" + bOtherSystem)
+  Self.ResetTrip()
+  ; The arrival point is the origin of the next trip.
+  Self.TakePlayerSnapshot()
+  pollLastLocation = Game.GetPlayer().GetCurrentLocation()
+  Self.ChargeTrip(bWalked, bDeparture, bTakeoffUnauthorized, bSpaceUnauthorized, bOtherPlanet, bOtherSystem)
+EndFunction
+
+Function ResetTrip()
+  Self.CancelTimer(FinalizeTimerID)
+  Self.CancelTimer(TripTimeoutTimerID)
+  bTripActive = False
+  bTripOriginSurface = False
+  bTripOriginStation = False
+  bTripOriginAboard = False
+  bTripOriginSeat = False
+  tripOriginPlanet = None
+  bFarTravelDeparted = False
+  bFarTravelArrived = False
+  bJumpSeen = False
+  bJumpAnimated = False
+  bJumpDone = False
+  bJumpFailed = False
+  bLandingInProgress = False
+EndFunction
+
+;-- Fees --------------------------------------------------------------------------
+
+; Charges one fee for all the skipped steps of a ship trip, with the vanilla
+; credits sound. If the player cannot afford it, the remaining credits are
+; taken and the unpaid part is added to the transit debt.
+Function ChargeTrip(Bool abWalked, Bool abDeparture, Bool abTakeoffUnauthorized, Bool abSpaceUnauthorized, Bool abOtherPlanet, Bool abOtherSystem)
+  Int spaceLevel = Self.GetSpaceLevel()
+  ; One fixed fee per trip that replaces the fees of the unauthorized steps;
+  ; cargo is always added to it (so it always costs more than paying).
+  Float penalty = 0.0
+  If abTakeoffUnauthorized || abSpaceUnauthorized
+    penalty = FeeUnauthorized
+  EndIf
+  Float shipFee = 0.0
+  If abDeparture && !abTakeoffUnauthorized
+    shipFee += Self.GetTakeoffFee()
+  EndIf
+  If spaceLevel >= 1 && !abSpaceUnauthorized
+    If abOtherSystem
+      shipFee += FeeOtherSystem
+    ElseIf abOtherPlanet
+      shipFee += FeeOtherPlanet
+    EndIf
+  EndIf
+  If penalty > 0.0 || (spaceLevel >= 2 && shipFee > 0.0)
+    SpaceshipReference currentShip = PlayerShip.GetShipRef()
+    If currentShip != None
+      shipFee += currentShip.GetShipMaxCargoWeight() * FeeCargoFactor
+    EndIf
+  EndIf
+  Float walkFee = 0.0
+  If abWalked
+    walkFee = Self.GetFootFee()
+  EndIf
+
+  Int fee = (penalty + shipFee + walkFee) as Int
+  If fee <= 0
+    Return
+  EndIf
+  If Self.IsHealthCost()
+    ; Same steps, paid with environmental damage and afflictions. On foot: no environmental damage.
+    Float damagePct = 0.0
+    Int chance = 0
+    If walkFee > 0.0
+      chance = 25
+    EndIf
+    If abDeparture && !abTakeoffUnauthorized && Self.GetTakeoffFee() > 0.0
+      damagePct += Utility.RandomFloat(0.05, 0.10)
+      chance = 25
+    EndIf
+    If spaceLevel >= 1 && !abSpaceUnauthorized
+      If abOtherSystem
+        damagePct += Utility.RandomFloat(0.20, 0.30)
+        chance = 75
+      ElseIf abOtherPlanet
+        damagePct += Utility.RandomFloat(0.10, 0.20)
+        chance = 50
+      EndIf
+    EndIf
+    Self.ApplyHealthCost(damagePct, chance, penalty > 0.0)
+    Return
+  EndIf
+  Int charged = Self.TakeCredits(fee)
+  Int unpaid = fee - charged
+  transitDebt += unpaid
+  Self.Log("Fee: " + charged + "/" + fee + " (penalty " + penalty + ", ship " + shipFee + ", walk " + walkFee + ") debt=" + transitDebt)
+  If penalty > 0.0
+    If unpaid > 0
+      Self.Notify(UnauthorizedDebtMsg, "Unauthorized jump: -" + charged + " credits (" + unpaid + " added to transit debt)", charged, unpaid)
+    Else
+      Self.Notify(UnauthorizedMsg, "Unauthorized jump: -" + charged + " credits", charged, 0)
+    EndIf
+  ElseIf shipFee <= 0.0
+    If unpaid > 0
+      Self.Notify(FootFeeDebtMsg, "Fast travel fee: -" + charged + " credits (" + unpaid + " added to transit debt)", charged, unpaid)
+    Else
+      Self.Notify(FootFeeMsg, "Fast travel fee: -" + charged + " credits", charged, 0)
+    EndIf
+  ElseIf abOtherSystem
+    If unpaid > 0
+      Self.Notify(InterstellarFeeDebtMsg, "Interstellar transit fee: -" + charged + " credits (" + unpaid + " added to transit debt)", charged, unpaid)
+    Else
+      Self.Notify(InterstellarFeeMsg, "Interstellar transit fee: -" + charged + " credits", charged, 0)
+    EndIf
+  Else
+    If unpaid > 0
+      Self.Notify(SystemFeeDebtMsg, "System transit fee: -" + charged + " credits (" + unpaid + " added to transit debt)", charged, unpaid)
+    Else
+      Self.Notify(SystemFeeMsg, "System transit fee: -" + charged + " credits", charged, 0)
+    EndIf
+  EndIf
+EndFunction
+
+;-- Health cost ---------------------------------------------------------------------
+
+; Shortcut cost paid with health instead of credits (FTR_GPO_Cost = 1).
+Bool Function IsHealthCost()
+  Return Self.GetLevel(FTR_GPO_Cost, 0) >= 1
+EndFunction
+
+; Health cost of one trip. afDamagePct: environmental damage as a
+; fraction of max health; aiChance: chance (%) of a random affliction. An
+; unauthorized jump gives 1-3 afflictions for sure and environmental damage down to 10%
+; health. Never goes below 10% health.
+; EnvDmg is a percentage of max health (0-100), not health points. DamageValue
+; raises it and the game heals it; ModValue would make it permanent.
+Function ApplyHealthCost(Float afDamagePct, Int aiChance, Bool abUnauthorized)
+  Actor player = Game.GetPlayer()
+  Float maxHealth = player.GetBaseValue(Health)
+  ; Most environmental damage (%) the player can take without going below the floor.
+  Float room = 100.0 * (1.0 - HealthFloorFactor) - player.GetValue(EnvDmg)
+  If room < 0.0 || player.GetValue(Health) <= maxHealth * HealthFloorFactor
+    room = 0.0
+  EndIf
+  Float envDamage = 0.0
+  Int afflictions = 0
+  If abUnauthorized
+    envDamage = room
+    afflictions = Utility.RandomInt(1, 3)
+  Else
+    envDamage = 100.0 * afDamagePct
+    If envDamage > room
+      envDamage = room
+    EndIf
+    If aiChance > 0 && Utility.RandomInt(1, 100) <= aiChance
+      afflictions = 1
+    EndIf
+  EndIf
+  If envDamage > 0.0
+    player.DamageValue(EnvDmg, envDamage)
+    ; Damage feedback: always shown, even with notices hidden.
+    If EnvDamageImod
+      EnvDamageImod.Apply(1.0)
+    EndIf
+    If abUnauthorized
+      Game.ShakeCamera(None, 0.8, 1.5)
+    Else
+      Game.ShakeCamera(None, 0.4, 0.8)
+    EndIf
+  EndIf
+  Int i = 0
+  While i < afflictions
+    Self.GainRandomAffliction(!abUnauthorized)
+    i += 1
+  EndWhile
+  Self.Log("Health cost: environmental damage " + envDamage + "% (now " + player.GetValue(EnvDmg) + "%, health " + player.GetValue(Health) + "/" + maxHealth + ") afflictions " + afflictions + " (chance " + aiChance + ")")
+  If abUnauthorized
+    Self.Notify(UnauthorizedHealthMsg, "Unauthorized jump: severe environmental damage.", 0, 0)
+  ElseIf envDamage > 0.0 || afflictions > 0
+    Self.Notify(HealthTollMsg, "Fast travel without flight precautions takes a toll on your body.", 0, 0)
+  EndIf
+EndFunction
+
+; Any affliction of the game, through its own affliction system.
+Function GainRandomAffliction(Bool abSkillCheck)
+  SQ_ENV_AfflictionsScript afflictionQuest = SQ_ENV as SQ_ENV_AfflictionsScript
+  If afflictionQuest == None
+    Return
+  EndIf
+  ENV_AfflictionScript[] all = afflictionQuest.AfflictionData
+  If all == None || all.Length == 0
+    Return
+  EndIf
+  ENV_AfflictionScript affliction = all[Utility.RandomInt(0, all.Length - 1)]
+  If affliction != None
+    affliction.Gain(abSkillCheck)
+  EndIf
+EndFunction
+
+; Notices option set to Hidden: no mod notices, only the game's credits notice.
+Bool Function AreNoticesHidden()
+  Return Self.GetLevel(FTR_GPO_Notices, 0) >= 1
+EndFunction
+
+; Shows a notification from a Message form (localizable; the text uses %.0f
+; for each number). Falls back to the English text when the form is not set.
+Function Notify(Message akMsg, String asFallback, Int aiArg1, Int aiArg2)
+  If Self.AreNoticesHidden()
+    Return
+  EndIf
+  If akMsg != None
+    akMsg.Show(aiArg1 as Float, aiArg2 as Float, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
+  Else
+    Debug.Notification(asFallback)
+  EndIf
+EndFunction
+
+; Pays the transit debt with the player's credits, at most once every
+; DebtCollectIntervalPolls polls so small loot pickups do not spam notices.
+Function CollectTransitDebt()
+  If transitDebt <= 0
+    Return
+  EndIf
+  pollsSinceDebtCollect += 1
+  If pollsSinceDebtCollect < DebtCollectIntervalPolls
+    Return
+  EndIf
+  pollsSinceDebtCollect = 0
+
+  Int paid = Self.TakeCredits(transitDebt)
+  If paid <= 0
+    Return
+  EndIf
+  transitDebt -= paid
+  Self.Log("Debt paid: " + paid + " remaining=" + transitDebt)
+  If transitDebt > 0
+    Self.Notify(DebtPartialMsg, "Transit debt: -" + paid + " credits (" + transitDebt + " outstanding)", paid, transitDebt)
+  Else
+    Self.Notify(DebtPaidMsg, "Transit debt paid: -" + paid + " credits", paid, 0)
+  EndIf
+EndFunction
+
+; Removes up to aiAmount credits from the player, with the vanilla credits
+; sound, and returns how many were taken.
+Int Function TakeCredits(Int aiAmount)
+  Actor player = Game.GetPlayer()
+  MiscObject credits = Game.GetCredits()
+  Int taken = aiAmount
+  Int available = player.GetItemCount(credits)
+  If taken > available
+    taken = available
+  EndIf
+  If taken > 0
+    If Self.AreNoticesHidden()
+      ; Notices hidden: only the game's own "-X credits" notice and sound.
+      player.RemoveItem(credits, taken, False, None)
+    Else
+      ; The mod shows its own notice: silent removal plus the credits sound.
+      player.RemoveItem(credits, taken, True, None)
+      WwiseEvent creditsSound = Game.GetForm(CreditsDownSoundFormID) as WwiseEvent
+      If creditsSound != None
+        creditsSound.PlayUI()
+      EndIf
+    EndIf
+  EndIf
+  Return taken
+EndFunction
+
+Function Log(String asText)
+  If DebugTrace
+    Debug.Notification("[FTR] " + asText)
+    Debug.Trace("[FTR] " + asText, 0)
+  EndIf
+EndFunction
+
+;-- Event registration ------------------------------------------------------------
 
 ; Keeps remote ship events bound to the current player ship after ship changes.
 Function RegisterShipEvents()
   SpaceshipReference currentShip = PlayerShip.GetShipRef()
   If currentShip != lastShipRef
-    If lastShipRef != None
-      Self.UnregisterForRemoteEvent(lastShipRef, "OnShipFarTravel")
-      Self.UnregisterForRemoteEvent(lastShipRef, "OnShipGravJump")
-      Self.UnregisterForRemoteEvent(lastShipRef, "OnShipLanding")
-      Self.UnregisterForRemoteEvent(lastShipRef, "OnShipSystemPowerChange")
-      Self.UnregisterForRemoteEvent(lastShipRef, "OnShipTakeOff")
-    EndIf
+    Self.UnregisterShipEvents()
     If currentShip != None
       Self.RegisterForRemoteEvent(currentShip, "OnShipFarTravel")
       Self.RegisterForRemoteEvent(currentShip, "OnShipGravJump")
       Self.RegisterForRemoteEvent(currentShip, "OnShipLanding")
-      Self.RegisterForRemoteEvent(currentShip, "OnShipSystemPowerChange")
-      Self.RegisterForRemoteEvent(currentShip, "OnShipTakeOff")
     EndIf
     lastShipRef = currentShip
   EndIf
 EndFunction
 
-; Removes all remote event registrations from the last known player ship.
+; Removes all remote event registrations from the last known player ship,
+; including the ones 2.x used (OnShipSystemPowerChange, OnShipTakeOff).
 Function UnregisterShipEvents()
   If lastShipRef != None
     Self.UnregisterForRemoteEvent(lastShipRef, "OnShipFarTravel")
@@ -245,202 +990,68 @@ Function UnregisterShipEvents()
   EndIf
 EndFunction
 
-; Creates the input layer, starts event polling, and applies the active settings.
+; Fast travel and menu events used to detect fast travel on foot.
+Function RegisterTravelEvents()
+  Self.RegisterForPlayerTeleport()
+  Self.RegisterForMenuOpenCloseEvent("GalaxyStarMapMenu")
+  Self.RegisterForMenuOpenCloseEvent("MonocleMenu")
+  ; After MigrateLegacy, which removes the 2.x registration.
+  Self.RegisterForGameplayOptionChangedEvent()
+  bMapOpen = False
+  bScannerOpen = False
+  ; Real time restarts with the game.
+  travelMenuClosedTime = -1000.0
+  bFootTravelPending = False
+EndFunction
+
+;-- Mod lifecycle -----------------------------------------------------------------
+
+; Starts event polling and takes the first player snapshot.
 Function EnableMod()
-  Self.ResetTravelRestrictions()
-  LocalSystemTravel = inputEnableLayer.Create()
+  Self.MigrateLegacy()
   Self.RegisterShipEvents()
-  bPlayerInShipPilotSeat = False
-  ObjectReference sittingOn = Game.GetPlayer().GetFurnitureUsing()
-  If sittingOn != None && sittingOn.HasRefType(Ship_PilotSeat_RefType)
-    bPlayerInShipPilotSeat = True
-  EndIf
-  ModEnabledMsg.ShowAsHelpMessage("", 5.0, 0.0, 1)
-  Self.StartTimer(1.0, 1)
+  Self.RegisterTravelEvents()
   bModEnabled = True
-  bDeathInProgress = False
-  SpaceshipReference currentShipInit = PlayerShip.GetShipRef()
-  bPlayerOnSurface = currentShipInit != None && !currentShipInit.IsInSpace()
-  Self.UpdateKnownOrbitPlanet(None)
-  Self.UpdateTravelRestrictions()
-EndFunction
-
-; Tears down event registrations and restores vanilla travel controls.
-Function DisableMod()
-  Self.UnregisterShipEvents()
-  Self.CancelTimer(1)
-  Self.ResetTravelRestrictions()
-  bModEnabled = False
-  bPlayerInShipPilotSeat = False
-  bGravJumpPending = False
-  bManualGravJumpArrivalPending = False
-  bDeathInProgress = False
-  bPlayerOnSurface = False
-  lastKnownOrbitPlanet = None
-  ModDisabledMsg.ShowAsHelpMessage("", 5.0, 0.0, 1)
-EndFunction
-
-; Blocks an illegal travel action with a fade/message and kills the player once.
-Function PreventFastTravel(Message akReasonMsg)
-  If bDeathInProgress
-    Return
-  EndIf
-  bDeathInProgress = True
-  If akReasonMsg == None
-    akReasonMsg = NeedToBeInOrbitMsg
-  EndIf
-  Pitch_Black_Imod.Apply(1.0)
-  Game.FadeOutGame(False, True, 10.0, 0.00015, False)
-  akReasonMsg.Show(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
-  Game.GetPlayer().Kill(None)
-EndFunction
-
-; Remembers the planet the player was orbiting before any later surface arrival.
-Function UpdateKnownOrbitPlanet(Location akFallbackLoc)
-  SpaceshipReference currentShip = PlayerShip.GetShipRef()
-  If currentShip == None || !currentShip.IsInSpace()
-    Return
-  EndIf
-
-  Planet currentPlanet = currentShip.GetCurrentPlanet()
-  If currentPlanet == None && akFallbackLoc != None
-    currentPlanet = akFallbackLoc.GetCurrentPlanet()
-  EndIf
-
-  If currentPlanet != None
-    lastKnownOrbitPlanet = currentPlanet
+  Self.ResetTrip()
+  Self.TakePlayerSnapshot()
+  pollLastLocation = Game.GetPlayer().GetCurrentLocation()
+  appliedBlocks = -1
+  Self.UpdateTravelLayer()
+  Self.StartTimer(1.0, PollTimerID)
+  If DebugInstallNotice
+    Debug.Notification("[FTR] Mod installed")
+    Debug.Trace("[FTR] Mod installed", 0)
   EndIf
 EndFunction
 
-; Returns the specific message to show when the current travel transition is forbidden.
-Message Function GetTravelPreventionMessage(Location akOldLoc, Location akNewLoc)
-  If !bModEnabled || bDeathInProgress
-    Return None
-  EndIf
+;-- Legacy cleanup ----------------------------------------------------------------
 
-  SpaceshipReference currentShip = PlayerShip.GetShipRef()
-  If currentShip == None
-    Return None
-  EndIf
-
-  Bool bIsInSpace = currentShip.IsInSpace()
-  If bIsInSpace
-    If bGravJumpPending
-      Self.UpdateKnownOrbitPlanet(akNewLoc)
-      Return None
-    EndIf
-    If bManualGravJumpArrivalPending
-      bManualGravJumpArrivalPending = False
-      Self.UpdateKnownOrbitPlanet(akNewLoc)
-      Return None
-    EndIf
-    If bPlayerOnSurface
-      bPlayerOnSurface = False
-      Return NeedToTakeOffMsg
-    EndIf
-    Self.UpdateKnownOrbitPlanet(akNewLoc)
-    Return None
-  EndIf
-
-  bManualGravJumpArrivalPending = False
-  Planet surfacePlanet = currentShip.GetCurrentPlanet()
-  If surfacePlanet == None && akNewLoc != None
-    surfacePlanet = akNewLoc.GetCurrentPlanet()
-  EndIf
-
-  Planet orbitPlanet = lastKnownOrbitPlanet
-  If orbitPlanet == None && akOldLoc != None
-    orbitPlanet = akOldLoc.GetCurrentPlanet()
-  EndIf
-
-  If orbitPlanet != None && surfacePlanet != None && orbitPlanet != surfacePlanet
-    Return NeedToBeInOrbitMsg
-  EndIf
-
-  Return None
-EndFunction
-
-; Applies travel prevention when needed and reports whether the transition was blocked.
-Bool Function HandleIllegalTravel(Location akOldLoc, Location akNewLoc)
-  Message preventionMsg = Self.GetTravelPreventionMessage(akOldLoc, akNewLoc)
-  If preventionMsg != None
-    Self.PreventFastTravel(preventionMsg)
-    Return True
-  EndIf
-
-  Return False
-EndFunction
-
-; True when the gameplay option allows surface-to-surface fast travel on foot.
-Bool Function IsSurfaceFastTravelEnabled()
-  If FTR_GPO_DisableFastTravelOnFoot == None
-    Return False
-  EndIf
-
-  Return FTR_GPO_DisableFastTravelOnFoot.GetValue() != 1.0
-EndFunction
-
-; Recomputes the input layer so only valid travel modes are available now.
-Function UpdateTravelRestrictions()
-  If !bModEnabled
-    Return
-  EndIf
-  SpaceshipReference currentShip = PlayerShip.GetShipRef()
-  If currentShip == None
-    Self.ResetTravelRestrictions()
-    Return
-  EndIf
-
-  Self.UpdateKnownOrbitPlanet(None)
-
-  Bool bIsInSpace = currentShip.IsInSpace()
-  If !bIsInSpace
-    bPlayerOnSurface = True
-  EndIf
-  Bool bSurfaceFastTravelEnabled = Self.IsSurfaceFastTravelEnabled()
-  Bool bFarTravelEnabled
-  If FTR_GPO_FarTravel == None
-    bFarTravelEnabled = False
-  Else
-    bFarTravelEnabled = FTR_GPO_FarTravel.GetValue() != 1.0
-  EndIf
-  Bool bRequirePilotSeat
-  If FTR_GPO_RequirePilotSeat == None
-    bRequirePilotSeat = True
-  Else
-    bRequirePilotSeat = FTR_GPO_RequirePilotSeat.GetValue() == 1.0
-  EndIf
-  Bool bRequireGravDrive
-  If FTR_GPO_RequireGravDrive == None
-    bRequireGravDrive = False
-  Else
-    bRequireGravDrive = FTR_GPO_RequireGravDrive.GetValue() == 1.0
-  EndIf
-  Bool bGravDrivePowered = !bRequireGravDrive || currentShip.GetPartPower(3, 0) >= 1
-
-  If bIsInSpace
-    LocalSystemTravel.EnableFastTravel(!bRequirePilotSeat || bPlayerInShipPilotSeat)
-    LocalSystemTravel.EnableFarTravel(bFarTravelEnabled)
-    LocalSystemTravel.EnableCruiseMode(bGravDrivePowered)
-    LocalSystemTravel.EnableGravJump(True)
-  Else
-    LocalSystemTravel.EnableFastTravel(bSurfaceFastTravelEnabled)
-    LocalSystemTravel.EnableFarTravel(False)
-    LocalSystemTravel.EnableCruiseMode(False)
-    LocalSystemTravel.EnableGravJump(False)
-  EndIf
-  LocalSystemTravel.SetCruiseModeRequiresFarTravel(False)
-EndFunction
-
-; Restores all travel modes and deletes the mod-owned input layer.
-Function ResetTravelRestrictions()
+; Saves made with older versions keep the input layer that blocked travel
+; (2.x) or the 3.0 test builds, the ship events 2.x used, and the gameplay
+; option registration of the removed "Enable" option. Removes them; harmless
+; when already clean.
+Function MigrateLegacy()
   If LocalSystemTravel != None
-    LocalSystemTravel.EnableFastTravel(True)
-    LocalSystemTravel.EnableFarTravel(True)
-    LocalSystemTravel.EnableCruiseMode(True)
-    LocalSystemTravel.EnableGravJump(True)
-    LocalSystemTravel.SetCruiseModeRequiresFarTravel(True)
-    LocalSystemTravel.Delete()
+    Self.DeleteLayer(LocalSystemTravel)
     LocalSystemTravel = None
   EndIf
+  If testLayer != None
+    Self.DeleteLayer(testLayer)
+    testLayer = None
+  EndIf
+  Self.UnregisterForGameplayOptionChangedEvent()
+  If lastShipRef != None
+    Self.UnregisterForRemoteEvent(lastShipRef, "OnShipSystemPowerChange")
+    Self.UnregisterForRemoteEvent(lastShipRef, "OnShipTakeOff")
+  EndIf
+EndFunction
+
+; Restores every travel mode of an input layer and deletes it.
+Function DeleteLayer(inputEnableLayer akLayer)
+  akLayer.EnableFastTravel(True)
+  akLayer.EnableFarTravel(True)
+  akLayer.EnableCruiseMode(True)
+  akLayer.EnableGravJump(True)
+  akLayer.SetCruiseModeRequiresFarTravel(True)
+  akLayer.Delete()
 EndFunction
