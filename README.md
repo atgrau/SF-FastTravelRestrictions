@@ -99,4 +99,4 @@ release/    Packaged release
 
 ## License
 
-[MIT](https://opensource.org/licenses/MIT)
+All rights reserved. Redistribution, modified versions and commercial use require the author's permission, and any permitted use must give credit. See [LICENSE](LICENSE).
