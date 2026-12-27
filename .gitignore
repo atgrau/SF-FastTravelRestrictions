@@ -10,3 +10,6 @@ src/Base/
 # OS
 Thumbs.db
 desktop.ini
+
+# Private notes (applications, drafts): never published
+private/

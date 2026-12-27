@@ -1,0 +1,49 @@
+# Creations listing (Bethesda.net) – Fast Travel Restrictions 3.0
+
+## Title
+
+Fast Travel Restrictions
+
+## Short description
+
+Fast travel has a cost. Skipping the walk, the takeoff or space travel is charged in credits or health, or blocked. Five modes, from Permissive to Simulation.
+
+## Description (plain text)
+
+Fast travel has a cost.
+
+Every jump through the Settled Systems is logged by your ship's nav beacon. Skipping launch clearance, orbital approach or a proper grav jump costs the Transit Authority extra traffic control, and they bill you for it. Can't pay? It goes on your transit record until you can.
+
+SHORTCUTS
+• On foot: fast traveling to another point on the planet while outside your ship.
+• Takeoff: leaving the surface without taking off yourself from the pilot seat.
+• Space travel: reaching another planet without passing through its orbit, or another system without the grav jump animation.
+Grav jumps with the animation (seated in the pilot seat, in space) are always free.
+
+MODES (Gameplay Options > Fast Travel Restrictions)
+• Permissive (0% XP): nothing is charged or blocked.
+• Streamlined (+2% XP, default): skipping takeoff or space travel is charged.
+• Realistic (+4% XP): like Streamlined, and fast travel on foot is also charged.
+• Immersive (+6% XP): fast travel on foot and skipping takeoff are blocked. Skipping space travel is charged.
+• Simulation (+8% XP): every shortcut is blocked. Fly in cruise mode or use the grav jump.
+
+COST: CREDITS OR HEALTH
+Credits: on foot 500, takeoff 500, another planet 1000 + cargo, another system 2000 + cargo. Unpaid fees become transit debt, collected automatically.
+Health: environmental damage and afflictions, more for longer shortcuts. Never lethal, and it heals as usual.
+Unauthorized jumps (a blocked step that happens anyway): 10,000 credits + cargo, or 1 to 3 afflictions and health down to 10%.
+
+ALSO
+• Notifications option to show or hide the mod's notices.
+• Help menu entry with all the rules.
+• English, Spanish, French, German and Italian.
+
+Uninstall: set Fast Travel Mode to Permissive, save, then remove the Creation.
+
+## Category and tags
+
+- Category: Gameplay
+- Tags: Immersion, Realism, Travel, Ships, Survival, Lore-Friendly
+
+## Platforms
+
+PC and Xbox Series X|S.
