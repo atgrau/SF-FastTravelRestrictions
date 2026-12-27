@@ -6,6 +6,8 @@
 
 Fast travel has a cost. Skipping the walk, the takeoff or space travel can be charged in credits or health, or blocked. Five modes, from Permissive to Simulation, in Gameplay Options.
 
+**In 5 languages:** English · Español · Français · Deutsch · Italiano
+
 > Every jump through the Settled Systems is logged by your ship's nav beacon. Skipping launch clearance, orbital approach or a proper grav jump costs the Transit Authority extra traffic control, and they bill you for it. Can't pay? It goes on your transit record until you can.
 
 ## Shortcuts

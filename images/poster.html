@@ -1,0 +1,81 @@
+<!DOCTYPE html><meta charset="utf-8"><!-- poster.html?l=en|es|fr|de|it (1536x674), poster.html?t=1 thumbnail (1536x1024) --><style>
+*{box-sizing:border-box;margin:0}body{background:#03060b;color:#eee;font-family:Bahnschrift,sans-serif;overflow:hidden;position:relative}
+canvas{position:absolute;inset:0}
+.a{position:absolute}
+.t{font-family:"Arial Black",Impact;font-weight:900;line-height:.96;letter-spacing:-.03em;text-transform:uppercase;filter:drop-shadow(0 5px 10px #000) drop-shadow(0 0 26px #000c)}
+.t span,.t b{display:block;font-weight:900}.t span{color:#ece9e2}.t b{color:#dc3030}
+.tag{letter-spacing:.16em;color:#c3cbd2;text-transform:uppercase;text-shadow:0 2px 8px #000}
+.lg{display:inline-flex;align-items:center;gap:.55em;font-weight:600;letter-spacing:.06em;white-space:nowrap;text-transform:uppercase;border:1.5px solid #e5383b;border-radius:99px;background:#050a12d9;color:#fff;padding:.32em .85em}.lg svg{width:1.15em;height:1.15em;fill:none;stroke:#e5383b;stroke-width:1.8}.lg i{font-style:normal;color:#e5383b}
+.haz{background:linear-gradient(#2f5c94 0 25%,#e3b448 25% 50%,#dd6b2f 50% 75%,#c4263a 75%)}
+.box{border:2px solid #e5383b;background:#050a12b8;padding:11px 34px;clip-path:polygon(24px 0,calc(100% - 24px) 0,100% 50%,calc(100% - 24px) 100%,24px 100%,0 50%)}
+.panel{border:1.5px solid #e5383b;border-radius:6px;background:#050a12e6;padding:16px 22px}
+.panel h2{font-weight:600;font-size:22px;text-align:center;text-transform:uppercase;letter-spacing:.05em;padding-bottom:12px;border-bottom:1px solid #26333f}
+.row{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:7px 0;border-bottom:1px solid #1b2633;font-size:16.5px;text-transform:uppercase}
+.row:last-child{border:0}.row b{font-weight:600;white-space:nowrap;color:#e5383b}.row.h{font-size:12.5px;color:#8e9ba8;letter-spacing:.12em;padding:7px 0}.row.sel{font-weight:700}.row.sel span:before{content:"▸ ";color:#e5383b}
+.v{border:2px solid #e5383b;border-radius:5px;background:#050a12;color:#fff;font-weight:600}
+.f{border-left:3px solid #e5383b;padding-left:16px;text-shadow:0 1px 6px #000}.f h3{font-size:20px;text-transform:uppercase;font-weight:600;line-height:1.2}.f h3 b{display:block;color:#e5383b}.f p{font-size:16px;line-height:1.35;color:#d3dae0;margin-top:6px}
+</style><canvas id="k"></canvas><div id="r"></div><script>
+const q=new URLSearchParams(location.search),L=q.get('l')||'en',T=q.get('t');
+const W=1536,H=T?1024:674;document.body.style.cssText=`width:${W}px;height:${H}px`;
+const X={
+en:{tag:'More immersion. More challenge. More ship gameplay.',h:'Fully configurable',s:[['Fast travel mode','Streamlined'],['Fast travel cost','Credits'],['Notifications','Shown']],m:'Mode',xp:'XP bonus',n:['Permissive','Streamlined','Realistic','Immersive','Simulation'],f:[['Shortcuts','charged or blocked','Skip the walk, the takeoff or space travel and you pay. Or you can’t.'],['Pay in credits','or in health','Transit fees and debt, or damage and afflictions.'],['Fast travel','on foot','Free, charged or blocked, by mode.']],end:'Every shortcut has a price.'},
+es:{tag:'Más inmersión. Más desafío. Más juego con tu nave.',h:'Totalmente configurable',s:[['Modo de viaje rápido','Ágil'],['Coste del viaje rápido','Créditos'],['Avisos','Visibles']],m:'Modo',xp:'Bonus de PE',n:['Permisivo','Ágil','Realista','Inmersivo','Simulación'],f:[['Atajos','de pago o bloqueados','Sáltate el paseo, el despegue o el viaje espacial y pagas. O no puedes.'],['Paga en créditos','o en salud','Tasas y deuda de tránsito, o daño y dolencias.'],['Viaje rápido','a pie','Gratis, de pago o bloqueado, según el modo.']],end:'Cada atajo tiene un precio.'},
+fr:{tag:"Plus d'immersion. Plus de défi. Plus de vaisseau.",h:'Entièrement configurable',s:[['Mode de voyage rapide','Simplifié'],['Coût du voyage rapide','Crédits'],['Notifications','Affichées']],m:'Mode',xp:"Bonus d'XP",n:['Permissif','Simplifié','Réaliste','Immersif','Simulation'],f:[['Raccourcis','payants ou bloqués',"Sautez la marche, le décollage ou le voyage spatial et vous payez. Ou c'est impossible."],['Payez en crédits','ou en santé','Frais et dette de transit, ou dégâts et affections.'],['Voyage rapide','à pied','Gratuit, payant ou bloqué, selon le mode.']],end:'Chaque raccourci a un prix.'},
+de:{tag:'Mehr Immersion. Mehr Herausforderung. Mehr Schiff.',h:'Voll konfigurierbar',s:[['Schnellreisemodus','Vereinfacht'],['Schnellreisekosten','Credits'],['Hinweise','Angezeigt']],m:'Modus',xp:'EP-Bonus',n:['Freizügig','Vereinfacht','Realistisch','Immersiv','Simulation'],f:[['Abkürzungen','Gebühr oder Sperre','Fußweg, Start oder Raumreise überspringen kostet. Oder geht gar nicht.'],['Zahle mit Credits','oder Gesundheit','Transitgebühren und Schulden, oder Schaden und Leiden.'],['Schnellreise','zu Fuß','Kostenlos, bezahlt oder gesperrt, je nach Modus.']],end:'Jede Abkürzung hat ihren Preis.'},
+it:{tag:'Più immersione. Più sfida. Più gameplay con la nave.',h:'Completamente configurabile',s:[['Modalità viaggio rapido','Semplificata'],['Costo del viaggio rapido','Crediti'],['Avvisi','Mostrati']],m:'Modalità',xp:'Bonus PE',n:['Permissiva','Semplificata','Realistica','Immersiva','Simulazione'],f:[['Scorciatoie','a pagamento o bloccate','Salta il tragitto a piedi, il decollo o il viaggio spaziale e paghi. Oppure non puoi.'],['Paga in crediti','o in salute','Tasse e debito di transito, o danni e afflizioni.'],['Viaggio rapido','a piedi','Gratuito, a pagamento o bloccato, secondo la modalità.']],end:'Ogni scorciatoia ha un prezzo.'}}[L];
+
+let s=11;const R=()=>(s=(s*16807)%2147483647)/2147483647;
+const sign=z=>`<svg width="${z}" height="${z}" viewBox="0 0 200 200" style="overflow:visible;filter:drop-shadow(0 0 16px #000)"><circle cx="100" cy="100" r="84" fill="#060d16e0"/><path fill="#ece9e2" fill-rule="evenodd" d="M100 168C80 128 58 110 58 80a42 42 0 0 1 84 0c0 30-22 48-42 88zM100 63a17 17 0 1 0 .1 0z"/><path d="M41 41L159 159" stroke="#060d16" stroke-width="22"/><path d="M41 41L159 159" stroke="#dc3030" stroke-width="12"/><circle cx="100" cy="100" r="84" fill="none" stroke="#dc3030" stroke-width="16"/></svg>`;
+const LG=`<span class="lg"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.3" ry="10"/><path d="M2.6 8.5h18.8M2.6 15.5h18.8"/></svg>${{en:'5 languages',es:'5 idiomas',fr:'5 langues',de:'5 Sprachen',it:'5 lingue'}[L]}<i>EN · ES · FR · DE · IT</i></span>`;
+r.innerHTML=T?`
+<div class="a" style="right:40px;top:934px;font-size:24px">${LG}</div>
+<div class="a t" style="left:0;right:0;top:60px;text-align:center;font-size:178px"><span>Fast Travel</span><b style="font-size:160px">Restrictions</b></div>
+<div class="a haz" style="left:0;right:0;top:432px;height:20px"></div>
+<div class="a tag" style="left:0;right:0;top:474px;text-align:center;font-size:33px">${X.tag}</div>
+<div class="a" style="left:1200px;top:556px">${sign(210)}</div>
+<div class="a" style="left:1105px;width:400px;top:784px;text-align:center;font-size:44px;font-weight:600;line-height:1.12;text-transform:uppercase;text-shadow:0 2px 12px #000,0 0 30px #000">Shortcuts<br>have a cost</div>
+<div class="a v" style="left:56px;top:930px;padding:5px 18px;font-size:32px">3.0</div>`:`
+<div class="a t" style="left:62px;top:60px;font-size:92px"><span>Fast Travel</span><b style="font-size:82px">Restrictions</b></div>
+<div class="a haz" style="left:0;width:730px;top:254px;height:20px"></div>
+<div class="a tag" style="left:66px;top:294px;font-size:18px;letter-spacing:.12em">${X.tag}</div>
+<div class="a v" style="left:66px;top:336px;padding:4px 13px;font-size:20px">3.0</div>
+<div class="a" style="left:138px;top:337px;font-size:17px">${LG}</div>
+<div class="a panel" style="left:1110px;top:36px;width:384px"><h2 style="font-size:${X.h.length>24?19:21}px">${X.h}</h2>${X.s.map(s=>`<div class="row"><span>${s[0]}</span><b>${s[1]}</b></div>`).join('')}
+<div class="row h"><span>${X.m}</span><span>${X.xp}</span></div>${X.n.map((n,i)=>`<div class="row ${i==1?'sel':''}"><span>${n}</span><b>${i?'+':''}${i*2}%</b></div>`).join('')}</div>
+${X.f.map((f,i)=>`<div class="a f" style="left:${66+i*476}px;top:462px;width:430px"><h3>${f[0]}<b>${f[1]}</b></h3><p>${f[2]}</p></div>`).join('')}
+<div class="a" style="left:0;right:0;top:612px;text-align:center;letter-spacing:.32em;text-transform:uppercase;font-size:20px;text-shadow:0 2px 8px #000">${X.end}</div>`;
+
+k.width=W;k.height=H;const g=k.getContext('2d');
+const VX=T?600:830,VY=T?610:250;  // where the grav jump comes from
+let G=g.createRadialGradient(VX,VY,0,VX,VY,W*.75);G.addColorStop(0,'#1d5a8c');G.addColorStop(.22,'#0c2a4a');G.addColorStop(.6,'#061120');G.addColorStop(1,'#02040a');g.fillStyle=G;g.fillRect(0,0,W,H);
+for(let i=0;i<1100;i++){g.globalAlpha=R()*.8;g.fillStyle=R()<.15?'#ffd9a0':'#cfe2ff';const z=R()**6*2+.35;g.beginPath();g.arc(R()*W,R()*H,z,0,7);g.fill()}g.globalAlpha=1;
+
+// planet: noise on a sphere, lit from the jump
+const P=[...Array(512)].map(()=>R()),h3=(x,y,z)=>P[(P[(P[x&255]*256+y)&255]*256+z)&255];
+const sm=t=>t*t*(3-2*t),mix=(a,b,t)=>a+(b-a)*t;
+const vn=(x,y,z)=>{const X0=Math.floor(x),Y0=Math.floor(y),Z0=Math.floor(z),u=sm(x-X0),v=sm(y-Y0),w=sm(z-Z0),p=(a,b,c)=>h3(X0+a,Y0+b,Z0+c);return mix(mix(mix(p(0,0,0),p(1,0,0),u),mix(p(0,1,0),p(1,1,0),u),v),mix(mix(p(0,0,1),p(1,0,1),u),mix(p(0,1,1),p(1,1,1),u),v),w)};
+const fbm=(x,y,z,o)=>{let a=.5,t=0;for(let i=0;i<o;i++){t+=a*vn(x,y,z);x=x*2.03+17;y=y*2.03+5;z=z*2.03+9;a*=.5}return t};
+const planet=(cx,cy,d,lx,ly,lz,cold)=>{const D=Math.ceil(d*2),o=document.createElement('canvas');o.width=o.height=D;const e=o.getContext('2d'),I=e.createImageData(D,D),l=Math.hypot(lx,ly,lz);lx/=l;ly/=l;lz/=l;
+ for(let j=0;j<D;j++)for(let i=0;i<D;i++){const x=(i-d)/d,y=(j-d)/d,m=x*x+y*y;if(m>1)continue;const z=Math.sqrt(1-m),f=fbm(x*2.6+30,y*2.6+30,z*2.6+30,6),cl=Math.max(0,fbm(x*3.4+70+f,y*6+70,z*3.4+70,5)-.5)*3.2;
+  const b=fbm(x*9+90,y*9+90,z*9+90,3)-.45,land=sm(Math.min(1,Math.max(0,(f-.46)*9)));const dif=Math.max(0,x*lx+y*ly+z*lz+b*.18*land),lit=Math.pow(dif,.9);
+  let c=cold?[mix(70,150,f)+b*60,mix(66,140,f)+b*60,mix(62,128,f)+b*60]:[mix(14,118,land)+b*70*land,mix(52,104,land)+b*60*land,mix(86,72,land)+b*40*land];
+  if(!cold)c=c.map(v=>mix(v,232,Math.min(.85,cl)));const rim=Math.pow(1-z,3)*(cold?.25:1)*Math.min(1,dif*2.2+.08);
+  const q=(j*D+i)*4,ed=Math.min(1,(1-Math.sqrt(m))*d);I.data[q]=c[0]*lit*1.35+70*rim;I.data[q+1]=c[1]*lit*1.35+150*rim;I.data[q+2]=c[2]*lit*1.35+255*rim;I.data[q+3]=255*ed}
+ e.putImageData(I,0,0);if(!cold){g.save();g.shadowColor='#3f9be8';g.shadowBlur=46;g.shadowOffsetX=lx*16;g.shadowOffsetY=ly*16;g.fillStyle='#02040a';g.beginPath();g.arc(cx,cy,d-2,0,7);g.fill();g.restore()}g.drawImage(o,cx-d,cy-d)};
+
+const streaks=(N,a)=>{g.save();g.globalCompositeOperation='lighter';for(let i=0;i<N;i++){const w=R()*6.283,r0=70+R()*330,r1=r0+120+R()**2*1100,co=Math.cos(w),si=Math.sin(w),y=R();const col=y<.68?'70,140,255':y<.9?'190,215,255':'255,170,110';const x0=VX+co*r0,y0=VY+si*r0,x1=VX+co*r1,y1=VY+si*r1,q=g.createLinearGradient(x0,y0,x1,y1),m=a*(.12+R()*.5);q.addColorStop(0,`rgba(${col},0)`);q.addColorStop(.45,`rgba(${col},${m})`);q.addColorStop(1,`rgba(${col},0)`);g.strokeStyle=q;g.lineWidth=R()**4*5+.5;g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.stroke()}g.restore()};
+streaks(T?420:330,.8);
+T?(planet(1420,150,330,-.75,.65,.35),planet(110,640,62,.9,-.1,.35,1)):(planet(800,860,470,.05,-.9,.32),planet(770,64,30,.3,.8,.4,1));
+streaks(T?90:60,.55);
+
+const go=()=>{ // the ship, with its own trails
+ const S=T?1.25:.56,ox=T?265:728,oy=T?560:104,pts=[[395,735],[398,698],[508,640],[512,606],[600,583],[640,562],[740,547],[800,542],[850,535],[867,588],[905,616],[945,630],[952,720],[922,836],[870,848],[835,834],[782,860],[700,848],[620,850],[528,828],[508,794],[440,785],[400,768]];
+ const px=x=>ox+(970-x)*S,py=y=>oy+(y-532)*S; // mirrored
+ const o=document.createElement('canvas');o.width=W;o.height=H;const e=o.getContext('2d');e.filter=`blur(${T?7:4}px)`;e.beginPath();pts.forEach(([x,y],i)=>i?e.lineTo(px(x),py(y)):e.moveTo(px(x),py(y)));e.closePath();e.fill();e.filter='brightness(1.18) contrast(1.05)';e.globalCompositeOperation='source-in';e.save();e.translate(ox+970*S,oy-532*S);e.scale(-S,S);e.drawImage(ship,0,0);e.restore();
+ const eng=[[432,747],[586,802],[722,806]];g.save();g.globalCompositeOperation='lighter';
+ for(const [x,y] of eng){for(let i=0;i<34;i++){const a=.46+(R()-.5)*.34,l=(180+R()*620)*S,sx=px(x),sy=py(y),ex=sx+Math.cos(a)*l,ey=sy+Math.sin(a)*l,q=g.createLinearGradient(sx,sy,ex,ey);q.addColorStop(0,`rgba(255,190,120,${.12+R()*.3})`);q.addColorStop(1,'rgba(255,90,30,0)');g.strokeStyle=q;g.lineWidth=(R()**2*9+1)*S;g.beginPath();g.moveTo(sx,sy);g.lineTo(ex,ey);g.stroke()}}g.restore();
+ g.drawImage(o,0,0);g.save();g.globalCompositeOperation='lighter';for(const [x,y] of eng){const q=g.createRadialGradient(px(x),py(y),0,px(x),py(y),80*S);q.addColorStop(0,'rgba(255,240,215,.95)');q.addColorStop(.25,'rgba(255,170,90,.55)');q.addColorStop(1,'rgba(255,90,20,0)');g.fillStyle=q;g.fillRect(px(x)-80*S,py(y)-80*S,160*S,160*S)}g.restore();
+ if(!T){const f=g.createLinearGradient(0,400,0,470);f.addColorStop(0,'#02050a00');f.addColorStop(1,'#02050acc');g.fillStyle=f;g.fillRect(0,400,W,H-400)}
+ const v=g.createRadialGradient(W/2,H/2,H*.55,W/2,H/2,W*.72);v.addColorStop(0,'#0000');v.addColorStop(1,'#000b');g.fillStyle=v;g.fillRect(0,0,W,H)};
+const ship=new Image();ship.onload=go;ship.src='ship.jpg';
+</script>
