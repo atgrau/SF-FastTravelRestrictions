@@ -13,10 +13,21 @@ Textos para copiar en inglés. Pasos en orden.
   > Five modes, from Permissive to Simulation. Shortcuts are charged in credits or health, or blocked. English, Spanish, French, German and Italian.
 - **Archivos 2.x:** pásalos a **Old versions** (incluido 2.5 No NeedTakeOff).
 
+### Archivo opcional: Orbit Lock
+
+- **Archivo:** `release/3.0/SF_FastTravelRestrictions_OrbitLock_1.0.zip`
+- **Name:** `Orbit Lock (optional, requires SFSE)`
+- **Version:** `1.0`
+- **Category:** Optional Files
+- **Update mod version:** no
+- **Description:**
+  > Optional. Requires SFSE. In Simulation mode, blocks landing from the star map on a planet you are not orbiting, instead of charging it as an unauthorized jump. For game version 1.16.244. English, Spanish, French, German and Italian.
+- **Changelog (versión 1.0):** `First release. Blocks direct landings on planets you are not orbiting (Simulation mode).`
+
 ## 2. Description
 
 - **Brief overview** (máx. 350 caracteres):
-  > Fast travel has a cost. Skipping the walk, the takeoff or space travel can be charged in credits or health, or blocked. Five modes, from Permissive to Simulation, in Gameplay Options. No script extender needed. In English, Spanish, French, German and Italian.
+  > Fast travel has a cost. Skipping the walk, the takeoff or space travel can be charged in credits or health, or blocked. Five modes, from Permissive to Simulation, in Gameplay Options. No script extender needed (only for an optional plugin). In English, Spanish, French, German and Italian.
 - **Detailed description:** pega `description.bbcode` entero.
 
 ## 3. Images
@@ -24,6 +35,7 @@ Textos para copiar en inglés. Pasos en orden.
 - **Thumbnail / primera imagen:** `images/thumbnail_3.0.png`
 - **Header y galería:** `images/title_3.0.png`
 - Opcional, galería en otros idiomas: `docs/img/title_es.jpg`, `title_fr.jpg`, `title_de.jpg`, `title_it.jpg`
+- Orbit Lock: `images/orbit_lock_en.png`
 - Borra o desmarca las imágenes de la 2.x.
 - Si las imágenes se hicieron con IA, márcalo en la casilla de contenido generado por IA.
 
@@ -55,7 +67,7 @@ Version 3.0
 
 ## 6. Otros campos
 
-- **Requirements:** ninguno (marca que no requiere DLC ni otros mods).
+- **Requirements:** SFSE (mod 106), con la nota `Only for the optional Orbit Lock file`.
 - **Tags:** Gameplay, Immersion, Realism, Travel, Spaceships, Lore-Friendly, Translation: Spanish/French/German/Italian.
 - **Mod page links:** web `https://atgrau.github.io/SF-FastTravelRestrictions/` y GitHub.
 

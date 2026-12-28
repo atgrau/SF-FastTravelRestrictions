@@ -13,3 +13,6 @@ desktop.ini
 
 # Private notes (applications, drafts): never published
 private/
+
+# SFSE plugin build
+sfse/build/

@@ -48,7 +48,12 @@ Skipping the walk, the takeoff or space travel can be [b][color=#e8b04a]charged 
 [/list]
 [b][color=#3f9a49]Never lethal.[/color][/b] Environmental damage heals as usual, for example by sleeping. The mod applies it even when the game's environmental damage option is off.
 
-[b][color=#d8231b]Unauthorized jumps[/color][/b]: if the game lets you skip a blocked step, it counts as an unauthorized jump and carries a [b]heavy surcharge[/b].
+[b][color=#d8231b]Unauthorized jumps[/color][/b]: if the game lets you skip a blocked step, it counts as an unauthorized jump and carries a [b]heavy surcharge[/b]. The usual case: in Simulation, landing from the star map directly on a planet you are not orbiting.
+
+[quote][size=4][b][color=#e8b04a]NEW[/color] [color=#ffffff]·[/color] [color=#3f9a49]Optional plugin: Orbit Lock[/color][/b][/size] [b](requires [url=https://www.nexusmods.com/starfield/mods/106]SFSE[/url])[/b]
+Unauthorized landings can now be [b][color=#d8231b]blocked before they happen[/color][/b], instead of charged afterwards. In [b]Simulation[/b], the star map refuses to land on any planet or moon you are not orbiting and tells you why:
+[center][b][color=#ffffff]"You must be in orbit of this planet to land"[/color][/b][/center]
+Grav jumps and landing on the planet you are orbiting work as usual. Get it from [b]Optional files[/b]. Without it, the mod works the same and the surcharge applies.[/quote]
 
 [line]
 [size=5][b][color=#d8231b]Notifications and Help[/color][/b][/size]
@@ -65,17 +70,20 @@ Skipping the walk, the takeoff or space travel can be [b][color=#e8b04a]charged 
 [list]
 [*][b]Mod manager[/b] (Vortex, MO2): install the file and enable [b]FastTravelRestrictions.esm[/b].
 [*][b]Manual[/b]: copy [b]FastTravelRestrictions.esm[/b] and [b]FastTravelRestrictions - Main.ba2[/b] into the game's [b]Data[/b] folder, then enable the plugin.
+[*][b]Orbit Lock[/b] (optional): install [url=https://www.nexusmods.com/starfield/mods/106][b]SFSE[/b][/url], add the optional file with your mod manager or copy its [b]SFSE[/b] folder into [b]Data[/b], and start the game through SFSE. Made for game version 1.16.244.
 [/list]
-[b][color=#3f9a49]No script extender needed.[/color][/b] As with any mod not from Creations, achievements are disabled unless you use an achievement enabler.
+[b][color=#3f9a49]The main mod needs no script extender[/color][/b]; only the optional Orbit Lock plugin requires SFSE. As with any mod not from Creations, achievements are disabled unless you use an achievement enabler.
 
 [size=5][b][color=#d8231b]Updating from 2.x[/color][/b][/size]
 Replace both files. [b]Existing saves are safe[/b]: the old blocks are removed automatically when the game loads. The old options are replaced by [b]Fast Travel Mode[/b], so [u]choose your mode again[/u]. The 2.5 "No NeedTakeOff" file is no longer needed: Streamlined and Realistic charge for skipping takeoff instead of blocking it.
 
 [size=5][b][color=#d8231b]Uninstallation[/color][/b][/size]
-Set Fast Travel Mode to [b]Permissive[/b], save, then remove both files.
+Set Fast Travel Mode to [b]Permissive[/b], save, then remove both files, and [b]Data/SFSE/Plugins/FastTravelRestrictions.dll[/b] if you installed Orbit Lock.
 
 [size=5][b][color=#d8231b]Compatibility[/color][/b][/size]
 Works with any mod that does not change fast travel itself. Mods that add their own fast travel rules [i]may conflict[/i].
+
+[b][color=#e8b04a]Stuck in a quest?[/color][/b] If a quest or situation I did not foresee needs a trip that the mod blocks, set Fast Travel Mode to [b][color=#3f9a49]Permissive[/color][/b], make the trip, and switch back to your mode. Then please [b]report it in the Bugs tab[/b], with the quest and where you were, so I can fix it.
 
 [line]
 [size=5][b][color=#d8231b]Links[/color][/b][/size]
@@ -87,7 +95,11 @@ Works with any mod that does not change fast travel itself. Mods that add their 
 [size=5][b][color=#d8231b]My other mods[/color][/b][/size]
 [list]
 [*][url=https://www.nexusmods.com/starfield/mods/19307][b]Out of Stock[/b][/url]: vendors rarely stock resources, and trade them at twice the price. Explore, mine and build outposts to get what you need.
+[*][url=https://www.nexusmods.com/starfield/mods/19318][b]Meal Quality[/b][/url]: better food and drink keep you fed and hydrated for longer: 15, 30 or 60 minutes, by quality. A snack never shortens a longer status.
 [/list]
+
+[size=5][b][color=#d8231b]Support[/color][/b][/size]
+If you enjoy my mods, you can [url=https://ko-fi.com/artioner][b]support me on Ko-fi[/b][/url]. Thank you!
 
 [size=5][b][color=#d8231b]Permissions[/color][/b][/size]
 [b]All rights reserved.[/b] Do not reupload this mod. Modified versions, translations and use of its files need my permission. Commercial use is not allowed. Any permitted use must give credit and link to this page.

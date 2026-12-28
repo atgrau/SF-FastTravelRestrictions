@@ -56,11 +56,22 @@ One charge per trip, adding every shortcut you skipped.
 - **Cargo**: half your ship's max cargo capacity, once per trip.
 - **Credits**: what you cannot pay becomes transit debt, collected automatically once you have credits again.
 - **Health**: never lethal. Environmental damage heals as usual (sleeping, for one). The mod applies it even when the game's environmental damage option is off.
-- **Unauthorized jump**: if the game lets you skip a blocked step, it counts as an unauthorized jump.
+- **Unauthorized jump**: if the game lets you skip a blocked step, it counts as an unauthorized jump. The optional [Orbit Lock](#orbit-lock-optional-requires-sfse) plugin blocks these landings instead.
 
 ### Notifications
 
 Shows or hides the fee, debt and health notices. When hidden, only the game's own credits notice appears. The environmental damage flash always plays.
+
+## Orbit Lock (optional, requires SFSE)
+
+![You must be in orbit of this planet to land](images/orbit_lock_en.png)
+
+In Simulation, the star map can still land the ship directly on a planet it is not orbiting. The mod alone can only charge for it afterwards, as an unauthorized jump. This [SFSE](https://www.nexusmods.com/starfield/mods/106) plugin blocks the landing before it happens and says why, in the mod's 5 languages.
+
+- Grav jumps and landing on the planet or moon you are orbiting work as usual.
+- Install: copy the `SFSE` folder of [`SF_FastTravelRestrictions_OrbitLock_1.0.zip`](release/3.0/SF_FastTravelRestrictions_OrbitLock_1.0.zip) to the game's `Data` folder and start the game through SFSE.
+- Made for game version 1.16.244. If it does not recognize the game, it changes nothing and the surcharge applies.
+- Log: `Documents\My Games\Starfield\SFSE\Logs\FastTravelRestrictions.log`.
 
 ## Help
 
@@ -77,15 +88,19 @@ Copy both files from `Data` to the game's `Data` folder and enable the plugin:
 - `FastTravelRestrictions.esm`
 - `FastTravelRestrictions - Main.ba2`
 
-SFSE is not needed. As with any mod not from Creations, achievements are disabled.
+SFSE is only needed for the optional Orbit Lock plugin. As with any mod not from Creations, achievements are disabled.
+
+## Stuck in a quest?
+
+If a quest or situation the mod does not foresee needs a trip that it blocks, set Fast Travel Mode to Permissive, make the trip, and switch back to your mode. Then please report it in the Bugs tab on [Nexus Mods](https://www.nexusmods.com/starfield/mods/9155), with the quest and where you were.
 
 ## Uninstallation
 
-Set Fast Travel Mode to Permissive, save, then remove both files.
+Set Fast Travel Mode to Permissive, save, then remove both files, and `SFSE\Plugins\FastTravelRestrictions.dll` if you installed Orbit Lock.
 
 ## Technical overview
 
-The mod is one Papyrus script (`src/FastTravelRestrictions.psc`, about 1,000 lines) on a reference alias for the player, plus a Small Master plugin with the gameplay options, messages and help entry. It needs no script extender.
+The mod is one Papyrus script (`src/FastTravelRestrictions.psc`, about 1,000 lines) on a reference alias for the player, plus a Small Master plugin with the gameplay options, messages and help entry. It needs no script extender; the optional Orbit Lock plugin (`sfse/`) does.
 
 ### Trip tracking
 
@@ -138,6 +153,7 @@ Requires the Starfield Creation Kit (Papyrus Compiler and Archive2). Close the C
 1. `src\Compile.cmd`: compiles the script to `output\FastTravelRestrictions.pex`. On the first run it unzips the base game script sources from the Creation Kit (`Tools\ContentResources.zip`) into `src\Base`; they are Bethesda's and are not part of this repository.
 2. `src\Localize.cmd`: builds `output\FastTravelRestrictions.esm` from `esp\FastTravelRestrictions.esp` and the string tables in `output\Strings` from `loc\<lang>.txt`.
 3. `src\Pack.cmd`: packs the script and the strings into `output\FastTravelRestrictions - Main.ba2`.
+4. `sfse\build.cmd` (optional): builds the Orbit Lock plugin, `sfse\build\FastTravelRestrictions.dll`. Requires Visual Studio with C++.
 
 ## Project structure
 
@@ -145,6 +161,7 @@ Requires the Starfield Creation Kit (Papyrus Compiler and Archive2). Close the C
 src/        Papyrus script, base game imports and build scripts
 esp/        Plugin source (.esp), edited in the Creation Kit
 loc/        Translations: one file per language, English<TAB>translation
+sfse/       Orbit Lock, the optional SFSE plugin (C++)
 images/     Mod page images
 release/    Packaged release
 ```
