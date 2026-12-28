@@ -54,7 +54,7 @@ One charge per trip, adding every shortcut you skipped.
 | Shortcut | Credits | Health |
 |---|---|---|
 | On foot | 500 credits | 25% affliction chance, no environmental damage |
-| Takeoff | 500 credits + mass | 5–10% environmental damage |
+| Takeoff | 500 credits + mass | 5–10% environmental damage, 25% affliction chance |
 | Another planet | 1000 credits + mass | 10–20% environmental damage, 50% affliction chance |
 | Another system | 2000 credits + mass | 20–30% environmental damage, 75% affliction chance |
 | Unauthorized jump | 10,000 credits + mass | 1–3 afflictions, environmental damage down to 10% health |

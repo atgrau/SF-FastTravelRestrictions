@@ -33,6 +33,7 @@ Textos para copiar en inglés. Pasos en orden.
 - **Thumbnail:** `images/thumbnail_3.1.png`
 - **Header y galería:** `images/title_3.1.png`
 - **Tabla de modos, nueva:** `images/modes_en.png`
+- **Tabla de costes, nueva:** `images/cost_en.png`
 - **Orbit Lock, nueva:** `images/take_off_first_en.png` (en español: `take_off_first_es.png`)
 - Borra las imágenes con la etiqueta 3.0.
 
