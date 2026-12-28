@@ -1,4 +1,4 @@
-# Creations listing (Bethesda.net) – Fast Travel Restrictions 3.0
+# Creations listing (Bethesda.net) – Fast Travel Restrictions 3.1
 
 ## Title
 
@@ -26,11 +26,12 @@ MODES (Gameplay Options > Fast Travel Restrictions)
 • Realistic (+4% XP): like Streamlined, and fast travel on foot is also charged.
 • Immersive (+6% XP): fast travel on foot and skipping takeoff are blocked. Skipping space travel is charged.
 • Simulation (+8% XP): every shortcut is blocked. Fly in cruise mode or use the grav jump.
+Fast travel on foot option: per mode, or always allowed (in Immersive and Simulation it is charged instead of blocked).
 
 COST: CREDITS OR HEALTH
-Credits: on foot 500, takeoff 500, another planet 1000 + cargo, another system 2000 + cargo. Unpaid fees become transit debt, collected automatically.
+Credits: on foot 500, takeoff 500, another planet 1000, another system 2000. Takeoff and space travel add half your ship's mass, once per trip. Unpaid fees become transit debt, collected automatically.
 Health: environmental damage and afflictions, more for longer shortcuts. Never lethal, and it heals as usual.
-Unauthorized jumps (a blocked step that happens anyway): 10,000 credits + cargo, or 1 to 3 afflictions and health down to 10%.
+Unauthorized jumps (a blocked step that happens anyway): 10,000 credits + half your ship's mass, or 1 to 3 afflictions and health down to 10%.
 
 ALSO
 • Notifications option to show or hide the mod's notices.

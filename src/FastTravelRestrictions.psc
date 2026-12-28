@@ -14,9 +14,11 @@ ScriptName FastTravelRestrictions Extends ReferenceAlias
 ;                    a surface outside the ship (from the ship: FeeFootHigh).
 ;                    Takeoff: 0 free, 1 FeeTakeoffLow, 2 FeeTakeoffHigh,
 ;                    3 manual (star map only from a flying ship).
-;                    Space: 0 free, 2 FeeOtherPlanet / FeeOtherSystem + cargo,
+;                    Space: 0 free, 2 FeeOtherPlanet / FeeOtherSystem + mass,
 ;                    3 cruise only inside a system.
 ;                    Pilot seat: 1 = star map only from the pilot seat.
+;   FTR_GPO_Foot     Fast travel on foot: 0 per mode, 1 always allowed (foot
+;                    level 3 becomes 1: charged instead of blocked).
 ;   FTR_GPO_Notices  Fee and debt notifications: 0 shown, 1 hidden.
 ;
 ; Rules:
@@ -27,7 +29,7 @@ ScriptName FastTravelRestrictions Extends ReferenceAlias
 ;     departure from a surface, a station or a docked ship (takeoff fee)
 ;     arrival   on another planet without its orbit, or in another system
 ;               without an animated grav jump (space fees)
-;     cargo     ship max cargo capacity * FeeCargoFactor, once per trip, only
+;     mass      ship mass * FeeMassFactor, once per trip, only
 ;               with space level 2-3 and a departure or arrival fee.
 ;   A blocked step cannot happen; if it happens anyway (block not applied),
 ;   it pays the highest fee of its option.
@@ -65,7 +67,7 @@ Float Property FeeOtherSystem = 2000.0 Auto Const Hidden
 Float Property FeeUnauthorized = 10000.0 Auto Const Hidden
 ; Health cost: lowest health left (fraction of max health).
 Float Property HealthFloorFactor = 0.1 Auto Const Hidden
-Float Property FeeCargoFactor = 0.5 Auto Const Hidden
+Float Property FeeMassFactor = 0.5 Auto Const Hidden
 
 ;-- Option defaults (used when an option is not set) ------------------------------
 Int Property DefaultMode = 1 Auto Const Hidden
@@ -81,6 +83,8 @@ Float Property FootFinalizeDelay = 3.0 Auto Const Hidden
 
 ; ITM_Credits_Down_WEF (Starfield.esm), the vanilla credits removal sound.
 Int Property CreditsDownSoundFormID = 0x0015539E Auto Const Hidden
+; Base game actor value SpaceshipPartMass: on a ship, the mass of all its parts.
+Int Property ShipMassFormID = 0x0000ACDB Auto Const Hidden
 
 ; Shows every travel event as a notification and in the Papyrus log.
 ; Turn off for release.
@@ -125,6 +129,10 @@ Bool bScannerOpen = False
 Float travelMenuClosedTime = -1000.0
 Float fastTravelTime = 0.0
 Bool bFootTravelPending = False
+; Options when the travel in progress started: changing them before it is
+; charged neither adds nor removes fees. -1 = unknown (current options).
+Int travelMode = -1
+Int travelFootOption = -1
 Location snapCandidateLocation = None
 String lastSnapLog = ""
 
@@ -163,6 +171,8 @@ Message Property DebtPaidMsg Auto Const
 Message Property UnauthorizedMsg Auto Const
 Message Property UnauthorizedDebtMsg Auto Const
 GameplayOption Property FTR_GPO_Mode Auto Const
+; Fast travel on foot: 0 Per mode, 1 Always allowed (charged, not blocked).
+GameplayOption Property FTR_GPO_Foot Auto Const
 ; Fee and debt notifications: 0 Shown, 1 Hidden (the credits sound stays).
 GameplayOption Property FTR_GPO_Notices Auto Const
 ; Shortcut cost: 0 Credits, 1 Health (environmental damage and afflictions).
@@ -293,6 +303,7 @@ Event OnPlayerFastTravel()
   fastTravelTime = Utility.GetCurrentRealTime()
   bFootTravelPending = True
   Self.StartTimer(FootFinalizeDelay, FootTimerID)
+  Self.KeepTravelOptions()
 EndEvent
 
 ; Required registration for OnPlayerFastTravel; teleports themselves are not used.
@@ -354,38 +365,51 @@ Int Function GetMode()
   Return Self.GetLevel(FTR_GPO_Mode, DefaultMode)
 EndFunction
 
-Int Function GetFootLevel()
-  Int mode = Self.GetMode()
-  If mode >= 3
+; Modes that block fast travel on foot charge the normal fee instead when it is
+; always allowed. The game uses the same permission for the star map, so from
+; outside the ship it can then reach the orbit of the current planet: that
+; still pays as an unauthorized jump.
+Int Function GetFootLevel(Int aiMode, Int aiFootOption)
+  If aiMode >= 3 && aiFootOption >= 1
+    Return 1
+  ElseIf aiMode >= 3
     Return 3
-  ElseIf mode == 2
+  ElseIf aiMode == 2
     Return 1
   EndIf
   Return 0
 EndFunction
 
-Int Function GetTakeoffLevel()
-  Int mode = Self.GetMode()
-  If mode >= 3
+Int Function GetFootOption()
+  Return Self.GetLevel(FTR_GPO_Foot, 0)
+EndFunction
+
+; Remembers the options at the start of a travel.
+Function KeepTravelOptions()
+  travelMode = Self.GetMode()
+  travelFootOption = Self.GetFootOption()
+EndFunction
+
+Int Function GetTakeoffLevel(Int aiMode)
+  If aiMode >= 3
     Return 3
-  ElseIf mode >= 1
+  ElseIf aiMode >= 1
     Return 1
   EndIf
   Return 0
 EndFunction
 
-Int Function GetSpaceLevel()
-  Int mode = Self.GetMode()
-  If mode >= 4
+Int Function GetSpaceLevel(Int aiMode)
+  If aiMode >= 4
     Return 3
-  ElseIf mode >= 1
+  ElseIf aiMode >= 1
     Return 2
   EndIf
   Return 0
 EndFunction
 
-Bool Function IsPilotSeatRequired()
-  Return Self.GetMode() >= 4
+Bool Function IsPilotSeatRequired(Int aiMode)
+  Return aiMode >= 4
 EndFunction
 
 ;-- Travel blocks -----------------------------------------------------------------
@@ -403,6 +427,8 @@ Function UpdateTravelLayer()
   If !bModEnabled
     Return
   EndIf
+  Int mode = Self.GetMode()
+  Int footLevel = Self.GetFootLevel(mode, Self.GetFootOption())
   Bool bInSpace = Self.IsPlayerInSpace()
   Bool bInPilotSeat = Self.IsPlayerInPilotSeat()
   ; Flying (undocked) player ship, with the player aboard.
@@ -411,10 +437,14 @@ Function UpdateTravelLayer()
   Bool bBlockFast = False
   Bool bBlockFar = False
   Bool bBlockJump = False
+  ; Always allowed fast travel on foot also works from the landed ship. The star
+  ; map can then reach the orbit of the current planet: unauthorized jump.
+  Bool bFootAllowed = !bInSpace && footLevel < 3
+
   ; Foot travel blocked: no fast travel on a surface outside the player ship
   ; (it would also block the star map). Fast travel from the ship pays the
   ; highest foot fee.
-  If Self.GetFootLevel() >= 3 && !bInSpace && !Self.IsPlayerAboardOwnShip()
+  If footLevel >= 3 && !bInSpace && !Self.IsPlayerAboardOwnShip()
     bBlockFast = True
   EndIf
   ; Manual takeoff: star map only from a flying ship. On a surface the star
@@ -422,24 +452,24 @@ Function UpdateTravelLayer()
   ; travel blocking stops it (manual takeoff still works). Outside the ship it
   ; cannot be blocked (fast travel there is up to the foot travel option): it
   ; pays the highest takeoff fee.
-  If Self.GetTakeoffLevel() >= 3 && !bFlying
+  If Self.GetTakeoffLevel(mode) >= 3 && !bFlying
     bBlockFar = True
     bBlockJump = True
-    If !bInSpace && Self.IsPlayerAboardOwnShip()
+    If !bInSpace && Self.IsPlayerAboardOwnShip() && !bFootAllowed
       bBlockFast = True
     EndIf
   EndIf
   ; Cruise only: no star map travel inside a system.
-  If Self.GetSpaceLevel() >= 3
+  If Self.GetSpaceLevel(mode) >= 3
     bBlockFar = True
   EndIf
   ; Pilot seat required: star map only from the pilot seat. The star map can
   ; still reach the orbit of the current planet: aboard, fast travel blocking
   ; stops it; outside the ship it pays the highest takeoff fee.
-  If Self.IsPilotSeatRequired() && !bInPilotSeat
+  If Self.IsPilotSeatRequired(mode) && !bInPilotSeat
     bBlockFar = True
     bBlockJump = True
-    If Self.IsPlayerAboardOwnShip()
+    If Self.IsPlayerAboardOwnShip() && !bFootAllowed
       bBlockFast = True
     EndIf
   EndIf
@@ -573,7 +603,7 @@ Function FinalizeFootTravel()
   If !bFromMenu
     Return
   EndIf
-  Int fee = Self.GetFootFee() as Int
+  Int fee = Self.GetFootFee(Self.GetFootLevel(travelMode, travelFootOption)) as Int
   Self.Log("Foot travel fee: " + fee)
   If fee <= 0
     Return
@@ -593,23 +623,21 @@ Function FinalizeFootTravel()
   EndIf
 EndFunction
 
-; Foot fee of the current level. Blocked (3) pays the highest fee if a fast
+; Foot fee of a level. Blocked (3) pays the highest fee if a fast
 ; travel on foot happens anyway.
-Float Function GetFootFee()
-  Int level = Self.GetFootLevel()
-  If level == 1
+Float Function GetFootFee(Int aiLevel)
+  If aiLevel == 1
     Return FeeFootLow
-  ElseIf level >= 2
+  ElseIf aiLevel >= 2
     Return FeeFootHigh
   EndIf
   Return 0.0
 EndFunction
 
-Float Function GetTakeoffFee()
-  Int level = Self.GetTakeoffLevel()
-  If level == 1
+Float Function GetTakeoffFee(Int aiLevel)
+  If aiLevel == 1
     Return FeeTakeoffLow
-  ElseIf level >= 2
+  ElseIf aiLevel >= 2
     Return FeeTakeoffHigh
   EndIf
   Return 0.0
@@ -639,6 +667,9 @@ Function BeginTrip()
   bJumpFailed = False
   bLandingInProgress = False
   Self.StartTimer(TripTimeoutSeconds, TripTimeoutTimerID)
+  ; Last: reading the options lets other events of this trip run meanwhile, and
+  ; what they set must not be reset afterwards.
+  Self.KeepTravelOptions()
   Self.Log("Trip start: fromSurface=" + bTripOriginSurface + " fromStation=" + bTripOriginStation + " aboard=" + bTripOriginAboard + " seat=" + bTripOriginSeat + " planet=" + tripOriginPlanet)
 EndFunction
 
@@ -667,6 +698,15 @@ Function FinalizeTrip(String asReason)
   If !bTripActive
     Return
   EndIf
+  ; Trip in progress in a save of an older version.
+  If travelMode < 0
+    Self.KeepTravelOptions()
+  EndIf
+  Int takeoffLevel = Self.GetTakeoffLevel(travelMode)
+  Int spaceLevel = Self.GetSpaceLevel(travelMode)
+  Float takeoffFee = Self.GetTakeoffFee(takeoffLevel)
+  Float footFee = Self.GetFootFee(Self.GetFootLevel(travelMode, travelFootOption))
+  Bool bSeatRequired = Self.IsPilotSeatRequired(travelMode)
   Bool bArrivedOnSurface = !Self.IsPlayerInSpace()
   Planet arrivalPlanet = Game.GetPlayer().GetCurrentPlanet()
 
@@ -682,20 +722,24 @@ Function FinalizeTrip(String asReason)
   ; flight (free); on foot it is a fast travel on foot (bWalked).
   Bool bDeparture = bFromGround && !bSamePlanet && (!bJumped || bOtherSystem)
   ; On foot: walking to the ship, also when the map sends the ship to another
-  ; point of the same planet.
+  ; point of the same planet. With manual takeoff, from aboard too: there is no
+  ; free flight without taking off.
   Bool bWalked = (bDeparture || bSamePlanet) && !bTripOriginAboard
+  If bSamePlanet && takeoffLevel >= 3
+    bWalked = True
+  EndIf
   ; Unauthorized jumps: blocked steps the game let through. A takeoff from
   ; outside the ship (the star map can reach the orbit of the current planet),
   ; or leaving the system without the grav jump animation in cruise only.
-  Bool bTakeoffUnauthorized = bDeparture && (Self.GetTakeoffLevel() >= 3 || (Self.IsPilotSeatRequired() && !bTripOriginSeat))
-  Bool bSpaceUnauthorized = Self.GetSpaceLevel() >= 3 && (bOtherSystem || bOtherPlanet)
+  Bool bTakeoffUnauthorized = bDeparture && (takeoffLevel >= 3 || (bSeatRequired && !bTripOriginSeat))
+  Bool bSpaceUnauthorized = spaceLevel >= 3 && (bOtherSystem || bOtherPlanet)
 
   Self.Log("Trip end (" + asReason + "): toSurface=" + bArrivedOnSurface + " planet=" + arrivalPlanet + " jump=" + bJumped + " animated=" + bJumpAnimated + " departure=" + bDeparture + " walked=" + bWalked + " otherPlanet=" + bOtherPlanet + " otherSystem=" + bOtherSystem)
   Self.ResetTrip()
   ; The arrival point is the origin of the next trip.
   Self.TakePlayerSnapshot()
   pollLastLocation = Game.GetPlayer().GetCurrentLocation()
-  Self.ChargeTrip(bWalked, bDeparture, bTakeoffUnauthorized, bSpaceUnauthorized, bOtherPlanet, bOtherSystem)
+  Self.ChargeTrip(bWalked, bDeparture, bTakeoffUnauthorized, bSpaceUnauthorized, bOtherPlanet, bOtherSystem, spaceLevel, takeoffFee, footFee)
 EndFunction
 
 Function ResetTrip()
@@ -718,37 +762,45 @@ EndFunction
 
 ;-- Fees --------------------------------------------------------------------------
 
+; Mass of a ship, as shown in the ship menu.
+Float Function GetShipMass(SpaceshipReference akShip)
+  ActorValue massValue = Game.GetForm(ShipMassFormID) as ActorValue
+  If massValue == None
+    Return 0.0
+  EndIf
+  Return akShip.GetValue(massValue)
+EndFunction
+
 ; Charges one fee for all the skipped steps of a ship trip, with the vanilla
 ; credits sound. If the player cannot afford it, the remaining credits are
 ; taken and the unpaid part is added to the transit debt.
-Function ChargeTrip(Bool abWalked, Bool abDeparture, Bool abTakeoffUnauthorized, Bool abSpaceUnauthorized, Bool abOtherPlanet, Bool abOtherSystem)
-  Int spaceLevel = Self.GetSpaceLevel()
+Function ChargeTrip(Bool abWalked, Bool abDeparture, Bool abTakeoffUnauthorized, Bool abSpaceUnauthorized, Bool abOtherPlanet, Bool abOtherSystem, Int aiSpaceLevel, Float afTakeoffFee, Float afFootFee)
   ; One fixed fee per trip that replaces the fees of the unauthorized steps;
-  ; cargo is always added to it (so it always costs more than paying).
+  ; the ship mass is always added to it (so it always costs more than paying).
   Float penalty = 0.0
   If abTakeoffUnauthorized || abSpaceUnauthorized
     penalty = FeeUnauthorized
   EndIf
   Float shipFee = 0.0
   If abDeparture && !abTakeoffUnauthorized
-    shipFee += Self.GetTakeoffFee()
+    shipFee += afTakeoffFee
   EndIf
-  If spaceLevel >= 1 && !abSpaceUnauthorized
+  If aiSpaceLevel >= 1 && !abSpaceUnauthorized
     If abOtherSystem
       shipFee += FeeOtherSystem
     ElseIf abOtherPlanet
       shipFee += FeeOtherPlanet
     EndIf
   EndIf
-  If penalty > 0.0 || (spaceLevel >= 2 && shipFee > 0.0)
+  If penalty > 0.0 || (aiSpaceLevel >= 2 && shipFee > 0.0)
     SpaceshipReference currentShip = PlayerShip.GetShipRef()
     If currentShip != None
-      shipFee += currentShip.GetShipMaxCargoWeight() * FeeCargoFactor
+      shipFee += Self.GetShipMass(currentShip) * FeeMassFactor
     EndIf
   EndIf
   Float walkFee = 0.0
   If abWalked
-    walkFee = Self.GetFootFee()
+    walkFee = afFootFee
   EndIf
 
   Int fee = (penalty + shipFee + walkFee) as Int
@@ -762,11 +814,11 @@ Function ChargeTrip(Bool abWalked, Bool abDeparture, Bool abTakeoffUnauthorized,
     If walkFee > 0.0
       chance = 25
     EndIf
-    If abDeparture && !abTakeoffUnauthorized && Self.GetTakeoffFee() > 0.0
+    If abDeparture && !abTakeoffUnauthorized && afTakeoffFee > 0.0
       damagePct += Utility.RandomFloat(0.05, 0.10)
       chance = 25
     EndIf
-    If spaceLevel >= 1 && !abSpaceUnauthorized
+    If aiSpaceLevel >= 1 && !abSpaceUnauthorized
       If abOtherSystem
         damagePct += Utility.RandomFloat(0.20, 0.30)
         chance = 75

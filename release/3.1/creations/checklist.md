@@ -6,7 +6,7 @@ Los textos para copiar están en `listing.md`.
 
 Creations no acepta imágenes hechas con IA generativa: no uses el póster. Haz las capturas con el juego en **inglés**, sin mods de HUD ni de ReShade, en 16:9:
 
-1. Opciones de juego > Fast Travel Restrictions, con las 3 opciones visibles.
+1. Opciones de juego > Fast Travel Restrictions, con las 4 opciones visibles.
 2. La descripción de Fast Travel Mode (los 5 modos).
 3. El aviso de una tasa en créditos (por ejemplo, «Interstellar transit fee»).
 4. Un viaje en modo Salud: la barra de salud con el daño ambiental y una dolencia en Efectos de estado.
@@ -15,7 +15,7 @@ Creations no acepta imágenes hechas con IA generativa: no uses el póster. Haz 
 
 ## 2. Subir desde el Creation Kit
 
-1. Abre el Creation Kit y carga el plugin. Lo que se publica tiene que ser el **.esm localizado** de `release/3.0`, no el .esp de trabajo. Si la ventana de subida solo deja elegir el .esp, para y mándame una captura.
+1. Abre el Creation Kit y carga el plugin. Lo que se publica tiene que ser el **.esm localizado** de `release/3.1`, no el .esp de trabajo. Si la ventana de subida solo deja elegir el .esp, para y mándame una captura.
 2. Menú **File** > la opción para subir a Bethesda.net (Creations). Inicia sesión con tu cuenta de Bethesda.net.
 3. Crea una Creation nueva, con los textos de `listing.md`, la categoría y las plataformas PC y Xbox.
 4. Comprueba que el archivo que se sube lleva el **script** (`Scripts\FastTravelRestrictions.pex`) y las **tablas de textos** de los 5 idiomas (`Strings\*`). El plugin localizado y su BA2 los genera `Localize.cmd` + `Pack.cmd`; el Creation Kit por sí solo no los incluye.

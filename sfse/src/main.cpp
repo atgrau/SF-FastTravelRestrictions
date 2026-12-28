@@ -4,6 +4,10 @@
 // it is not orbiting, and the script can only charge for it afterwards. This plugin
 // refuses that landing before it starts, with a message in the star map.
 //
+// It also refuses to leave for orbit with the star map from outside a flying ship. The
+// game uses one permission for this and for fast travel on foot, so the script cannot
+// block one without the other when fast travel on foot is always allowed.
+//
 // The mode is not read from the mod: its script disables far travel, and that is what
 // is checked here. With far travel enabled the plugin never changes anything.
 
@@ -23,13 +27,14 @@
 
 namespace
 {
-    constexpr const char* version = "1.0.0";
+    constexpr const char* version = "1.1.0";
 
     // Decides if the star map can travel to a body. If not, fills in the reason shown to the player.
     using CanTravel = bool (*)(uint32_t body, bool ignoreDocked, bool landing, void* reason);
     using PlayerShip = void* (*)(void* player, bool);
     using IsPlayerShip = bool (*)(void* ship);
     using InSpace = bool (*)(void* reference, bool);
+    using CurrentBody = uint32_t* (*)(uint32_t* out);
     using OrbitedBody = uint32_t* (*)(uint32_t* out);
     using SetText = void (*)(void* text, const char* value, size_t size);
     using ControlsEnabled = bool (*)();
@@ -41,6 +46,7 @@ namespace
         PlayerShip playerShip;
         IsPlayerShip isPlayerShip;
         InSpace inSpace;
+        CurrentBody currentBody;
         OrbitedBody orbitedBody;
         SetText setText;
         ControlsEnabled farTravelEnabled;
@@ -135,6 +141,8 @@ namespace
                 0x4C, 0x8B, 0xF8, 0x48, 0x85, 0xC0, 0x74, 0x6C, 0x48, 0x8B, 0xC8, 0xE8, xx, xx, xx, xx, 0x84, 0xC0, 0x74, 0x60,
                 0x33, 0xD2, 0x49, 0x8B, 0xCF, 0xE8 }))
             return "the star map function is not the expected one (ship)";
+        if (!matches(can + 0x1BF, { 0x48, 0x8D, 0x4D, 0xC8, 0xE8, xx, xx, xx, xx, 0x8B, 0x10 }))
+            return "the star map function is not the expected one (body)";
 
         game.canTravel = reinterpret_cast<CanTravel>(can);
         game.setText = target<SetText>(can + 0x6F);
@@ -142,6 +150,7 @@ namespace
         game.playerShip = target<PlayerShip>(can + 0x10B);
         game.isPlayerShip = target<IsPlayerShip>(can + 0x11B);
         game.inSpace = target<InSpace>(can + 0x129);
+        game.currentBody = target<CurrentBody>(can + 0x1C4);
 
         // The landing screen compares the selected planet or moon with the result of this one
         game.orbitedBody = reinterpret_cast<OrbitedBody>(findOnly(text, { 0x48, 0x89, 0x5C, 0x24, 0x20, 0x55, 0x56, 0x57, 0x48, 0x83, 0xEC, 0x30,
@@ -182,9 +191,28 @@ namespace
         return {};
     }
 
-    const char* message()
+    std::string_view gameLanguage()
     {
-        const std::string_view language = game.language && *game.language ? *game.language : "en";
+        return game.language && *game.language ? *game.language : "en";
+    }
+
+    const char* takeOffMessage()
+    {
+        const auto language = gameLanguage();
+        if (language.starts_with("es"))
+            return "Primero debes despegar con tu nave";
+        if (language.starts_with("fr"))
+            return "Vous devez d'abord décoller avec votre vaisseau";
+        if (language.starts_with("de"))
+            return "Du musst zuerst mit deinem Schiff starten";
+        if (language.starts_with("it"))
+            return "Devi prima decollare con la tua nave";
+        return "You must take off with your ship first";
+    }
+
+    const char* orbitMessage()
+    {
+        const auto language = gameLanguage();
         if (language.starts_with("es"))
             return "Debes estar en la órbita de este planeta para aterrizar";
         if (language.starts_with("fr"))
@@ -201,13 +229,14 @@ namespace
         bool flying;
         bool farTravel;
         uint32_t orbited;
+        uint32_t current;
         bool failed;
     };
 
     // No C++ objects here: __try does not allow them
     State readState()
     {
-        State state{ false, true, 0, false };
+        State state{ false, true, 0, 0, false };
         __try
         {
             void* player = *game.player;
@@ -216,6 +245,8 @@ namespace
             state.farTravel = game.farTravelEnabled();
             if (state.flying)
                 game.orbitedBody(&state.orbited);
+            else if (player)
+                game.currentBody(&state.current);
         }
         __except (EXCEPTION_EXECUTE_HANDLER)
         {
@@ -230,14 +261,17 @@ namespace
         const auto state = readState();
 
         // Without a known orbit nothing is refused: the script still charges for the trip
-        const bool refuse = answer && landing && reason && !state.failed && state.flying && !state.farTravel &&
-            state.orbited != 0 && state.orbited != body;
+        const bool restricted = answer && reason && !state.failed && !state.farTravel;
+        const bool notOrbiting = restricted && landing && state.flying && state.orbited != 0 && state.orbited != body;
+        // Without a body it is not the player choosing in the star map
+        const bool notTakenOff = restricted && !landing && !state.flying && body != 0;
+        const bool refuse = notOrbiting || notTakenOff;
         if (refuse)
-            game.setText(reason, message(), 0);
+            game.setText(reason, notOrbiting ? orbitMessage() : takeOffMessage(), 0);
 
         // The star map asks again and again: only changes are logged
-        const auto line = std::format("{} body {:08X}, orbiting {:08X}, flying {}, far travel {}, game says {} -> {}{}", landing ? "Land" : "Travel",
-            body, state.orbited, state.flying, state.farTravel, answer, refuse ? "REFUSED" : "unchanged", state.failed ? " (error)" : "");
+        const auto line = std::format("{} body {:08X}, orbiting {:08X}, at {:08X}, flying {}, far travel {}, game says {} -> {}{}", landing ? "Land" : "Travel",
+            body, state.orbited, state.current, state.flying, state.farTravel, answer, refuse ? "REFUSED" : "unchanged", state.failed ? " (error)" : "");
         static std::mutex mutex;
         static std::string last;
         const std::scoped_lock lock(mutex);

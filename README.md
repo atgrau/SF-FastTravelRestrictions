@@ -1,8 +1,8 @@
 # Fast Travel Restrictions
 
-![Fast Travel Restrictions 3.0](images/title_3.0.png)
+![Fast Travel Restrictions 3.1](images/title_3.1.png)
 
-**[Website](https://atgrau.github.io/SF-FastTravelRestrictions/)** · **[Nexus Mods](https://www.nexusmods.com/starfield/mods/9155)** · **[Download 3.0](https://github.com/atgrau/SF-FastTravelRestrictions/releases/tag/v3.0)**
+**[Website](https://atgrau.github.io/SF-FastTravelRestrictions/)** · **[Nexus Mods](https://www.nexusmods.com/starfield/mods/9155)** · **[Download 3.1](https://github.com/atgrau/SF-FastTravelRestrictions/releases/tag/v3.1)**
 
 Fast travel has a cost. Skipping the walk, the takeoff or space travel can be charged in credits or health, or blocked. Five modes, from Permissive to Simulation, in Gameplay Options.
 
@@ -26,6 +26,7 @@ Gameplay Options > Fast Travel Restrictions:
 |---|---|---|
 | Fast Travel Mode | Permissive, Streamlined, Realistic, Immersive, Simulation | Streamlined |
 | Fast travel cost | Credits, Health | Credits |
+| Fast travel on foot | Per mode, Always allowed | Per mode |
 | Notifications | Shown, Hidden | Shown |
 
 ### Modes
@@ -41,6 +42,11 @@ Gameplay Options > Fast Travel Restrictions:
 - **Immersive**: go to your ship and take off yourself.
 - **Simulation**: you can only fast travel seated in the pilot seat. To reach other planets or systems, fly in cruise mode or use the grav jump.
 
+### Fast travel on foot
+
+- **Per mode**: free, charged or blocked, as in the table above.
+- **Always allowed**: in Immersive and Simulation, fast travel on foot is charged instead of blocked, also from inside your landed ship. The other modes do not change. Reaching orbit with the star map without taking off is still an unauthorized jump.
+
 ### Cost
 
 One charge per trip, adding every shortcut you skipped.
@@ -48,15 +54,16 @@ One charge per trip, adding every shortcut you skipped.
 | Shortcut | Credits | Health |
 |---|---|---|
 | On foot | 500 credits | 25% affliction chance, no environmental damage |
-| Takeoff | 500 credits | 5–10% environmental damage |
-| Another planet | 1000 credits + cargo | 10–20% environmental damage, 50% affliction chance |
-| Another system | 2000 credits + cargo | 20–30% environmental damage, 75% affliction chance |
-| Unauthorized jump | 10,000 credits + cargo | 1–3 afflictions, environmental damage down to 10% health |
+| Takeoff | 500 credits + mass | 5–10% environmental damage |
+| Another planet | 1000 credits + mass | 10–20% environmental damage, 50% affliction chance |
+| Another system | 2000 credits + mass | 20–30% environmental damage, 75% affliction chance |
+| Unauthorized jump | 10,000 credits + mass | 1–3 afflictions, environmental damage down to 10% health |
 
-- **Cargo**: half your ship's max cargo capacity, once per trip.
+- **Mass**: half your ship's mass, as shown in the ship menu, added once per trip.
 - **Credits**: what you cannot pay becomes transit debt, collected automatically once you have credits again.
 - **Health**: never lethal. Environmental damage heals as usual (sleeping, for one). The mod applies it even when the game's environmental damage option is off.
-- **Unauthorized jump**: if the game lets you skip a blocked step, it counts as an unauthorized jump. The optional [Orbit Lock](#orbit-lock-optional-requires-sfse) plugin blocks these landings instead.
+- **Options**: a trip is charged by the options set when it started.
+- **Unauthorized jump**: if the game lets you skip a blocked step, it counts as an unauthorized jump. The optional [Orbit Lock](#orbit-lock-optional-requires-sfse) plugin blocks these jumps instead.
 
 ### Notifications
 
@@ -68,8 +75,12 @@ Shows or hides the fee, debt and health notices. When hidden, only the game's ow
 
 In Simulation, the star map can still land the ship directly on a planet it is not orbiting. The mod alone can only charge for it afterwards, as an unauthorized jump. This [SFSE](https://www.nexusmods.com/starfield/mods/106) plugin blocks the landing before it happens and says why, in the mod's 5 languages.
 
+![You must take off with your ship first](images/take_off_first_en.png)
+
+In Immersive and Simulation, it also refuses to leave a planet with the star map while you are on the ground.
+
 - Grav jumps and landing on the planet or moon you are orbiting work as usual.
-- Install: copy the `SFSE` folder of [`SF_FastTravelRestrictions_OrbitLock_1.0.zip`](release/3.0/SF_FastTravelRestrictions_OrbitLock_1.0.zip) to the game's `Data` folder and start the game through SFSE.
+- Install: copy the `SFSE` folder of [`SF_FastTravelRestrictions_OrbitLock_1.1.zip`](release/3.1/SF_FastTravelRestrictions_OrbitLock_1.1.zip) to the game's `Data` folder and start the game through SFSE.
 - Made for game version 1.16.244. If it does not recognize the game, it changes nothing and the surcharge applies.
 - Log: `Documents\My Games\Starfield\SFSE\Logs\FastTravelRestrictions.log`.
 
@@ -113,7 +124,8 @@ The mod is one Papyrus script (`src/FastTravelRestrictions.psc`, about 1,000 lin
 
 - **No holes**: every mode that grants an XP bonus has a real charge or block behind each step.
 - **When in doubt, do not charge**: without a ship travel event there is no ship fee, and without a map or scanner menu there is no foot fee.
-- **One charge per trip** adds every skipped step: the walk, the departure, the arrival on another planet without its orbit, or in another system without an animated grav jump. Cargo (max cargo capacity × 0.5) is added once.
+- **One charge per trip** adds every skipped step: the walk, the departure, the arrival on another planet without its orbit, or in another system without an animated grav jump. Half the ship's mass (`SpaceshipPartMass` × 0.5) is added once.
+- The options are stored at departure, so changing them mid-trip does not affect the fee.
 - A blocked step that happens anyway is charged as an unauthorized jump.
 - Unpaid credits become transit debt, collected automatically from later earnings.
 
