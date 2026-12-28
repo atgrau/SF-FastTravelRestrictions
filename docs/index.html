@@ -54,6 +54,10 @@ p{margin:0 0 14px}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
 .card{background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--red);border-radius:6px;padding:20px 22px}
 .card p{margin:0;color:#c9d0d6}
+.cards ul,.cards ol{margin:0;padding-left:20px;color:#c9d0d6}
+.cards li{margin-bottom:6px}
+.tag{display:inline-block;margin-left:10px;padding:2px 9px;border:1px solid #e8b04a;border-radius:4px;color:#e8b04a;font-size:12px;letter-spacing:.08em}
+.shot{display:block;width:100%;max-width:744px;height:auto;margin:22px auto;border:1px solid var(--line);border-radius:6px}
 
 table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:6px;overflow:hidden;font-size:16px}
 th,td{padding:11px 14px;text-align:left;border-bottom:1px solid var(--line)}
@@ -86,6 +90,7 @@ footer{max-width:1100px;margin:64px auto 0;padding:24px;border-top:1px solid var
   <a class="brand" href="#">Fast Travel <span>Restrictions</span></a>
   <a class="l" href="#gameplay" data-i18n="nav.gameplay">Gameplay</a>
   <a class="l" href="#cost" data-i18n="nav.cost">Cost</a>
+  <a class="l" href="#orbit-lock">Orbit Lock</a>
   <a class="l" href="#tech" data-i18n="nav.tech">Technical</a>
   <a class="l" href="https://github.com/atgrau/SF-FastTravelRestrictions">GitHub</a>
   <div class="langs" role="group" aria-label="Language">
@@ -146,6 +151,31 @@ footer{max-width:1100px;margin:64px auto 0;padding:24px;border-top:1px solid var
   <p class="note" data-i18n="cost.note">Cargo is half your ship's max cargo capacity, once per trip. Unpaid credits become transit debt, collected automatically. Health costs are never lethal and heal as usual. A blocked step that the game lets through anyway counts as an unauthorized jump.</p>
 </section>
 
+<section id="orbit-lock">
+  <h2>Orbit Lock <span class="tag" data-i18n="ol.k">Optional plugin · requires SFSE</span></h2>
+  <h3 data-i18n="ol.t">Unauthorized landings, blocked before they happen</h3>
+  <p data-i18n="ol.p1">In Simulation, the star map can still land your ship directly on a planet you are not orbiting. The mod alone can only charge for it afterwards, as an unauthorized jump. With Orbit Lock, the landing is refused and the star map tells you why: “You must be in orbit of this planet to land”.</p>
+  <img id="orbitlock" class="shot" src="img/orbit_lock_en.png" width="744" height="237" loading="lazy" data-i18n-alt="ol.alt" alt="Star map message: You must be in orbit of this planet to land">
+  <div class="cards">
+    <div class="card"><h4 data-i18n="ol.a">What changes</h4><ul>
+      <li data-i18n="ol.a1">You must reach the orbit of a planet or moon before landing on it.</li>
+      <li data-i18n="ol.a2">Grav jumps and landing on the planet you are orbiting work as usual.</li>
+      <li data-i18n="ol.a3">The message follows the game's language: English, Spanish, French, German or Italian.</li>
+      <li data-i18n="ol.a4">Without the plugin, the mod works the same and the surcharge applies.</li>
+    </ul></div>
+    <div class="card"><h4 data-i18n="ol.b">Installation</h4><ol>
+      <li data-i18n="ol.b1">Install <a href="https://www.nexusmods.com/starfield/mods/106">SFSE</a>.</li>
+      <li data-i18n="ol.b2">Install the Orbit Lock file with your mod manager, or copy its <code>SFSE</code> folder into the game's <code>Data</code> folder.</li>
+      <li data-i18n="ol.b3">Start the game through SFSE. Made for game version 1.16.244.</li>
+    </ol></div>
+  </div>
+  <div class="cta">
+    <a class="btn primary" href="https://github.com/atgrau/SF-FastTravelRestrictions/releases/download/v3.0/SF_FastTravelRestrictions_OrbitLock_1.0.zip" data-i18n="ol.d">Download Orbit Lock</a>
+    <a class="btn ghost" href="https://www.nexusmods.com/starfield/mods/9155?tab=files">Nexus Mods</a>
+  </div>
+  <p class="note" data-i18n="ol.q"><b>Stuck in a quest?</b> If a quest needs a trip that the mod blocks, set Fast Travel Mode to Permissive, make the trip, and switch back to your mode. Then please report it in the Bugs tab on Nexus Mods, with the quest and where you were.</p>
+</section>
+
 <section id="tech">
   <h2 data-i18n="tech.kicker">Technical overview</h2>
   <h3 data-i18n="tech.title">How it is built</h3>
@@ -153,7 +183,7 @@ footer{max-width:1100px;margin:64px auto 0;padding:24px;border-top:1px solid var
     <div class="stat"><b>1</b><span data-i18n="st.script">Papyrus script</span></div>
     <div class="stat"><b data-i18n="st.linesN">~1,000</b><span data-i18n="st.lines">lines</span></div>
     <div class="stat"><b>5</b><span data-i18n="st.langs">languages</span></div>
-    <div class="stat"><b>0</b><span data-i18n="st.sfse">script extenders</span></div>
+    <div class="stat"><b>0</b><span data-i18n="st.sfse">required script extenders</span></div>
   </div>
   <div class="tech">
     <div class="card">
@@ -237,8 +267,23 @@ es: {
   "c.foot": "500 créditos", "c.planet": "1000 créditos + carga", "c.system": "2000 créditos + carga", "c.unauth": "10 000 créditos + carga",
   "h.foot": "25% de probabilidad de dolencia", "h.takeoff": "5–10% de daño ambiental", "h.planet": "10–20% de daño, 50% de probabilidad de dolencia", "h.system": "20–30% de daño, 75% de probabilidad de dolencia", "h.unauth": "1–3 dolencias, hasta quedar al 10% de salud",
   "cost.note": "La carga es la mitad de la capacidad de carga máxima de tu nave, una vez por viaje. Los créditos que no puedas pagar pasan a deuda de tránsito, que se cobra sola. El coste en salud nunca es mortal y se cura como siempre. Un paso bloqueado que el juego deja pasar igualmente cuenta como salto no autorizado.",
+  "ol.t": "Aterrizajes no autorizados, bloqueados antes de que ocurran",
+  "ol.k": "Plugin opcional · requiere SFSE",
+  "ol.p1": "En Simulación, el mapa estelar aún puede aterrizar tu nave directamente en un planeta que no estás orbitando. El mod por sí solo únicamente puede cobrártelo después, como salto no autorizado. Con Orbit Lock, el aterrizaje se rechaza y el mapa estelar te dice por qué: «Debes estar en la órbita de este planeta para aterrizar».",
+  "ol.a": "Qué cambia",
+  "ol.a1": "Tienes que llegar a la órbita de un planeta o luna antes de aterrizar.",
+  "ol.a2": "Los saltos gravitatorios y aterrizar en el planeta que orbitas funcionan como siempre.",
+  "ol.a3": "El mensaje sigue el idioma del juego: español, inglés, francés, alemán o italiano.",
+  "ol.a4": "Sin el plugin, el mod funciona igual y se aplica el recargo.",
+  "ol.b": "Instalación",
+  "ol.b1": "Instala <a href=\"https://www.nexusmods.com/starfield/mods/106\">SFSE</a>.",
+  "ol.b2": "Instala el archivo de Orbit Lock con tu gestor de mods, o copia su carpeta <code>SFSE</code> en la carpeta <code>Data</code> del juego.",
+  "ol.b3": "Inicia el juego con SFSE. Hecho para la versión 1.16.244 del juego.",
+  "ol.d": "Descargar Orbit Lock",
+  "ol.q": "<b>¿Atascado en una misión?</b> Si una misión necesita un viaje que el mod bloquea, pon el modo en Permisivo, haz el viaje y vuelve a tu modo. Después, informa del error en la pestaña Bugs de Nexus Mods, con la misión y dónde estabas.",
+  "ol.alt": "Mensaje del mapa estelar: Debes estar en la órbita de este planeta para aterrizar",
   "tech.kicker": "Resumen técnico", "tech.title": "Cómo está hecho",
-  "st.script": "script de Papyrus", "st.linesN": "~1000", "st.lines": "líneas", "st.langs": "idiomas", "st.sfse": "extensores de scripts",
+  "st.script": "script de Papyrus", "st.linesN": "~1000", "st.lines": "líneas", "st.langs": "idiomas", "st.sfse": "extensores de scripts necesarios",
   "t1.h": "Seguimiento de viajes",
   "t1.1": "Cada viaje del mapa estelar es un único viaje, cobrado una vez al terminar: <code>OnShipFarTravel</code>, <code>OnShipGravJump</code> y <code>OnShipLanding</code>.",
   "t1.2": "Los eventos pueden llegar en cualquier orden, así que la lógica solo depende de qué eventos se han visto.",
@@ -290,8 +335,23 @@ fr: {
   "c.foot": "500 crédits", "c.planet": "1000 crédits + cargaison", "c.system": "2000 crédits + cargaison", "c.unauth": "10 000 crédits + cargaison",
   "h.foot": "25 % de risque d'affection", "h.takeoff": "5–10 % de dégâts environnementaux", "h.planet": "10–20 % de dégâts, 50 % de risque d'affection", "h.system": "20–30 % de dégâts, 75 % de risque d'affection", "h.unauth": "1 à 3 affections, jusqu'à 10 % de santé",
   "cost.note": "La cargaison correspond à la moitié de la capacité de cargaison maximale de votre vaisseau, une fois par voyage. Les crédits impayés deviennent une dette de transit, prélevée automatiquement. Le coût en santé n'est jamais mortel et se soigne normalement. Une étape bloquée que le jeu laisse tout de même passer compte comme un saut non autorisé.",
+  "ol.t": "Les atterrissages non autorisés, bloqués avant qu'ils n'aient lieu",
+  "ol.k": "Plugin optionnel · nécessite SFSE",
+  "ol.p1": "En Simulation, la carte stellaire peut encore poser votre vaisseau directement sur une planète autour de laquelle vous n'êtes pas en orbite. Le mod seul ne peut que vous le facturer après coup, comme saut non autorisé. Avec Orbit Lock, l'atterrissage est refusé et la carte stellaire vous dit pourquoi : « Vous devez être en orbite autour de cette planète pour atterrir ».",
+  "ol.a": "Ce qui change",
+  "ol.a1": "Vous devez rejoindre l'orbite d'une planète ou d'une lune avant d'y atterrir.",
+  "ol.a2": "Les sauts gravitationnels et l'atterrissage sur la planète en orbite de laquelle vous êtes fonctionnent normalement.",
+  "ol.a3": "Le message suit la langue du jeu : français, anglais, espagnol, allemand ou italien.",
+  "ol.a4": "Sans le plugin, le mod fonctionne de la même façon et la surtaxe s'applique.",
+  "ol.b": "Installation",
+  "ol.b1": "Installez <a href=\"https://www.nexusmods.com/starfield/mods/106\">SFSE</a>.",
+  "ol.b2": "Installez le fichier Orbit Lock avec votre gestionnaire de mods, ou copiez son dossier <code>SFSE</code> dans le dossier <code>Data</code> du jeu.",
+  "ol.b3": "Lancez le jeu avec SFSE. Conçu pour la version 1.16.244 du jeu.",
+  "ol.d": "Télécharger Orbit Lock",
+  "ol.q": "<b>Bloqué dans une quête ?</b> Si une quête exige un voyage que le mod bloque, passez en mode Permissif, faites le voyage, puis revenez à votre mode. Signalez-le ensuite dans l'onglet Bugs de Nexus Mods, en indiquant la quête et l'endroit où vous étiez.",
+  "ol.alt": "Message de la carte stellaire : Vous devez être en orbite autour de cette planète pour atterrir",
   "tech.kicker": "Aperçu technique", "tech.title": "Comment il est conçu",
-  "st.script": "script Papyrus", "st.linesN": "~1000", "st.lines": "lignes", "st.langs": "langues", "st.sfse": "extensions de script",
+  "st.script": "script Papyrus", "st.linesN": "~1000", "st.lines": "lignes", "st.langs": "langues", "st.sfse": "extenseurs de scripts requis",
   "t1.h": "Suivi des voyages",
   "t1.1": "Chaque voyage par la carte stellaire forme un seul voyage, facturé une fois à la fin : <code>OnShipFarTravel</code>, <code>OnShipGravJump</code> et <code>OnShipLanding</code>.",
   "t1.2": "Les événements peuvent arriver dans n'importe quel ordre : la logique ne dépend que des événements reçus.",
@@ -343,8 +403,23 @@ de: {
   "c.foot": "500 Credits", "c.planet": "1000 Credits + Fracht", "c.system": "2000 Credits + Fracht", "c.unauth": "10.000 Credits + Fracht",
   "h.foot": "25 % Chance auf ein Leiden", "h.takeoff": "5–10 % Umweltschaden", "h.planet": "10–20 % Schaden, 50 % Chance auf ein Leiden", "h.system": "20–30 % Schaden, 75 % Chance auf ein Leiden", "h.unauth": "1–3 Leiden, bis auf 10 % Gesundheit",
   "cost.note": "Die Fracht ist die Hälfte der maximalen Frachtkapazität deines Schiffs, einmal pro Reise. Nicht bezahlte Credits werden zu Transitschulden, die automatisch eingezogen werden. Gesundheitskosten sind nie tödlich und heilen wie gewohnt. Ein gesperrter Schritt, den das Spiel trotzdem zulässt, zählt als nicht autorisierter Sprung.",
+  "ol.t": "Nicht autorisierte Landungen, blockiert, bevor sie passieren",
+  "ol.k": "Optionales Plugin · benötigt SFSE",
+  "ol.p1": "Im Modus Simulation kann die Sternenkarte dein Schiff weiterhin direkt auf einem Planeten landen lassen, in dessen Orbit du dich nicht befindest. Die Mod allein kann das nur nachträglich als nicht autorisierten Sprung berechnen. Mit Orbit Lock wird die Landung verweigert und die Sternenkarte nennt den Grund: „Du musst dich im Orbit dieses Planeten befinden, um zu landen“.",
+  "ol.a": "Was sich ändert",
+  "ol.a1": "Du musst den Orbit eines Planeten oder Mondes erreichen, bevor du dort landest.",
+  "ol.a2": "Grav-Sprünge und die Landung auf dem Planeten, in dessen Orbit du bist, funktionieren wie gewohnt.",
+  "ol.a3": "Die Meldung folgt der Spielsprache: Deutsch, Englisch, Spanisch, Französisch oder Italienisch.",
+  "ol.a4": "Ohne das Plugin funktioniert die Mod genauso und der Aufschlag wird fällig.",
+  "ol.b": "Installation",
+  "ol.b1": "Installiere <a href=\"https://www.nexusmods.com/starfield/mods/106\">SFSE</a>.",
+  "ol.b2": "Installiere die Orbit-Lock-Datei mit deinem Mod-Manager oder kopiere ihren Ordner <code>SFSE</code> in den Ordner <code>Data</code> des Spiels.",
+  "ol.b3": "Starte das Spiel über SFSE. Für die Spielversion 1.16.244.",
+  "ol.d": "Orbit Lock herunterladen",
+  "ol.q": "<b>In einer Mission festgefahren?</b> Wenn eine Mission eine Reise verlangt, die die Mod blockiert, stelle den Modus auf Freizügig, mach die Reise und wechsle zurück zu deinem Modus. Melde es danach bitte im Bugs-Tab auf Nexus Mods, mit der Mission und deinem Standort.",
+  "ol.alt": "Meldung der Sternenkarte: Du musst dich im Orbit dieses Planeten befinden, um zu landen",
   "tech.kicker": "Technischer Überblick", "tech.title": "Wie es gebaut ist",
-  "st.script": "Papyrus-Skript", "st.linesN": "~1000", "st.lines": "Zeilen", "st.langs": "Sprachen", "st.sfse": "Skript-Extender",
+  "st.script": "Papyrus-Skript", "st.linesN": "~1000", "st.lines": "Zeilen", "st.langs": "Sprachen", "st.sfse": "benötigte Script Extender",
   "t1.h": "Reiseverfolgung",
   "t1.1": "Jede Reise über die Sternenkarte zählt als eine Reise und wird einmal am Ende berechnet: <code>OnShipFarTravel</code>, <code>OnShipGravJump</code> und <code>OnShipLanding</code>.",
   "t1.2": "Die Events können in beliebiger Reihenfolge eintreffen, daher zählt nur, welche Events eingetroffen sind.",
@@ -396,8 +471,23 @@ it: {
   "c.foot": "500 crediti", "c.planet": "1000 crediti + carico", "c.system": "2000 crediti + carico", "c.unauth": "10.000 crediti + carico",
   "h.foot": "25% di probabilità di afflizione", "h.takeoff": "5–10% di danno ambientale", "h.planet": "10–20% di danno, 50% di probabilità di afflizione", "h.system": "20–30% di danno, 75% di probabilità di afflizione", "h.unauth": "1–3 afflizioni, fino al 10% di salute",
   "cost.note": "Il carico è metà della capacità di carico massima della tua nave, una volta per viaggio. I crediti non pagati diventano debito di transito, riscosso automaticamente. Il costo in salute non è mai letale e si cura come al solito. Un passaggio bloccato che il gioco lascia passare comunque conta come salto non autorizzato.",
+  "ol.t": "Atterraggi non autorizzati, bloccati prima che avvengano",
+  "ol.k": "Plugin opzionale · richiede SFSE",
+  "ol.p1": "In Simulazione, la mappa stellare può ancora far atterrare la nave direttamente su un pianeta attorno al quale non sei in orbita. La mod da sola può solo addebitartelo dopo, come salto non autorizzato. Con Orbit Lock, l'atterraggio viene rifiutato e la mappa stellare ti dice perché: «Devi essere in orbita attorno a questo pianeta per atterrare».",
+  "ol.a": "Cosa cambia",
+  "ol.a1": "Devi raggiungere l'orbita di un pianeta o di una luna prima di atterrarci.",
+  "ol.a2": "I salti gravitazionali e l'atterraggio sul pianeta attorno al quale sei in orbita funzionano come al solito.",
+  "ol.a3": "Il messaggio segue la lingua del gioco: italiano, inglese, spagnolo, francese o tedesco.",
+  "ol.a4": "Senza il plugin, la mod funziona allo stesso modo e si applica il sovrapprezzo.",
+  "ol.b": "Installazione",
+  "ol.b1": "Installa <a href=\"https://www.nexusmods.com/starfield/mods/106\">SFSE</a>.",
+  "ol.b2": "Installa il file di Orbit Lock con il tuo gestore di mod, oppure copia la sua cartella <code>SFSE</code> nella cartella <code>Data</code> del gioco.",
+  "ol.b3": "Avvia il gioco tramite SFSE. Creato per la versione 1.16.244 del gioco.",
+  "ol.d": "Scarica Orbit Lock",
+  "ol.q": "<b>Bloccato in una missione?</b> Se una missione richiede un viaggio che la mod blocca, imposta la modalità su Permissiva, fai il viaggio e torna alla tua modalità. Poi segnalalo nella scheda Bugs su Nexus Mods, indicando la missione e dove ti trovavi.",
+  "ol.alt": "Messaggio della mappa stellare: Devi essere in orbita attorno a questo pianeta per atterrare",
   "tech.kicker": "Panoramica tecnica", "tech.title": "Come è fatto",
-  "st.script": "script Papyrus", "st.linesN": "~1000", "st.lines": "righe", "st.langs": "lingue", "st.sfse": "script extender",
+  "st.script": "script Papyrus", "st.linesN": "~1000", "st.lines": "righe", "st.langs": "lingue", "st.sfse": "script extender richiesti",
   "t1.h": "Tracciamento dei viaggi",
   "t1.1": "Ogni viaggio dalla mappa stellare è un unico viaggio, addebitato una volta alla fine: <code>OnShipFarTravel</code>, <code>OnShipGravJump</code> e <code>OnShipLanding</code>.",
   "t1.2": "Gli eventi possono arrivare in qualsiasi ordine, quindi la logica dipende solo da quali eventi sono arrivati.",
@@ -442,6 +532,7 @@ function setLang(lang) {
   document.title = get("meta.title");
   document.querySelector('meta[name="description"]').content = get("meta.desc");
   document.getElementById("poster").src = "img/title_" + lang + ".jpg";
+  document.getElementById("orbitlock").src = "img/orbit_lock_" + (lang === "es" ? "es" : "en") + ".png";
   document.documentElement.lang = lang;
   document.querySelectorAll(".langs button").forEach(b => b.setAttribute("aria-pressed", b.dataset.lang === lang));
   try { localStorage.setItem("ftr-lang", lang); } catch (e) {}
