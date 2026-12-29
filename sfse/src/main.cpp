@@ -8,6 +8,9 @@
 // game uses one permission for this and for fast travel on foot, so the script cannot
 // block one without the other when fast travel on foot is always allowed.
 //
+// And it refuses to set a course that the game would only refuse later, when the travel
+// is confirmed, because far travel or the grav jump is disabled.
+//
 // The mode is not read from the mod: its script disables far travel, and that is what
 // is checked here. With far travel enabled the plugin never changes anything.
 
@@ -15,6 +18,8 @@
 
 #include <Windows.h>
 #include <ShlObj.h>
+
+#include <intrin.h>
 
 #include <cstring>
 #include <filesystem>
@@ -27,7 +32,7 @@
 
 namespace
 {
-    constexpr const char* version = "1.1.0";
+    constexpr const char* version = "1.2.0";
 
     // Decides if the star map can travel to a body. If not, fills in the reason shown to the player.
     using CanTravel = bool (*)(uint32_t body, bool ignoreDocked, bool landing, void* reason);
@@ -36,6 +41,7 @@ namespace
     using InSpace = bool (*)(void* reference, bool);
     using CurrentBody = uint32_t* (*)(uint32_t* out);
     using OrbitedBody = uint32_t* (*)(uint32_t* out);
+    using SystemOf = uint32_t* (*)(uint32_t* out, uint32_t body);
     using SetText = void (*)(void* text, const char* value, size_t size);
     using ControlsEnabled = bool (*)();
 
@@ -48,8 +54,15 @@ namespace
         InSpace inSpace;
         CurrentBody currentBody;
         OrbitedBody orbitedBody;
+        SystemOf systemOf;
         SetText setText;
         ControlsEnabled farTravelEnabled;
+        ControlsEnabled gravJumpEnabled;
+        // The game's own messages, already translated
+        const char** farTravelDisabledText;
+        const char** gravJumpDisabledText;
+        // Where the star map continues after asking if it can set a course
+        uint8_t* afterCourseCall;
         const char** language;
         std::vector<uint8_t*> calls;
     } game;
@@ -141,7 +154,8 @@ namespace
                 0x4C, 0x8B, 0xF8, 0x48, 0x85, 0xC0, 0x74, 0x6C, 0x48, 0x8B, 0xC8, 0xE8, xx, xx, xx, xx, 0x84, 0xC0, 0x74, 0x60,
                 0x33, 0xD2, 0x49, 0x8B, 0xCF, 0xE8 }))
             return "the star map function is not the expected one (ship)";
-        if (!matches(can + 0x1BF, { 0x48, 0x8D, 0x4D, 0xC8, 0xE8, xx, xx, xx, xx, 0x8B, 0x10 }))
+        if (!matches(can + 0x1BF, { 0x48, 0x8D, 0x4D, 0xC8, 0xE8, xx, xx, xx, xx, 0x8B, 0x10,
+                0x48, 0x8D, 0x4D, 0xD0, 0xE8 }))
             return "the star map function is not the expected one (body)";
 
         game.canTravel = reinterpret_cast<CanTravel>(can);
@@ -151,6 +165,7 @@ namespace
         game.isPlayerShip = target<IsPlayerShip>(can + 0x11B);
         game.inSpace = target<InSpace>(can + 0x129);
         game.currentBody = target<CurrentBody>(can + 0x1C4);
+        game.systemOf = target<SystemOf>(can + 0x1CF);
 
         // The landing screen compares the selected planet or moon with the result of this one
         game.orbitedBody = reinterpret_cast<OrbitedBody>(findOnly(text, { 0x48, 0x89, 0x5C, 0x24, 0x20, 0x55, 0x56, 0x57, 0x48, 0x83, 0xEC, 0x30,
@@ -164,6 +179,26 @@ namespace
             findOnly(text, { 0x48, 0x8B, 0x0D, xx, xx, xx, xx, 0xBA, 0x00, 0x80, 0x00, 0x00, 0xE9 }));
         if (!game.farTravelEnabled)
             return "the far travel function was not found";
+
+        // Papyrus Game.IsGravJumpControlsEnabled
+        game.gravJumpEnabled = reinterpret_cast<ControlsEnabled>(
+            findOnly(text, { 0x48, 0x8B, 0x0D, xx, xx, xx, xx, 0xBA, 0x00, 0x40, 0x00, 0x00, 0xE9 }));
+        if (!game.gravJumpEnabled)
+            return "the grav jump function was not found";
+
+        // The star map chooses between both messages when the travel is confirmed
+        const auto* messages = findOnly(text, { 0x48, 0x8B, 0x15, xx, xx, xx, xx, 0x3B, 0xFB, 0x48, 0x0F, 0x45, 0x15, xx, xx, xx, xx, 0x45, 0x33, 0xC0 });
+        if (!messages)
+            return "the star map messages were not found";
+        game.farTravelDisabledText = target<const char**>(messages + 3);
+        game.gravJumpDisabledText = target<const char**>(messages + 13);
+
+        // call canTravel; cmp [r14+1280h], r13d; jne set; test al, al; jne set; lea rcx, reason
+        auto* course = findOnly(text, { 0x33, 0xD2, 0x8B, 0xCF, 0xE8, xx, xx, xx, xx, 0x45, 0x39, 0xAE, 0x80, 0x12, 0x00, 0x00,
+            0x75, 0x1F, 0x84, 0xC0, 0x75, 0x1B, 0x48, 0x8D, 0x4C, 0x24, 0x60 });
+        if (!course || target<uint8_t*>(course + 5) != can)
+            return "the star map course function was not found";
+        game.afterCourseCall = course + 9;
 
         for (auto* at = text.begin; at + 5 <= text.end; at++)
         {
@@ -210,6 +245,20 @@ namespace
         return "You must take off with your ship first";
     }
 
+    const char* undockMessage()
+    {
+        const auto language = gameLanguage();
+        if (language.starts_with("es"))
+            return "Primero debes desatracar con tu nave";
+        if (language.starts_with("fr"))
+            return "Vous devez d'abord désamarrer votre vaisseau";
+        if (language.starts_with("de"))
+            return "Du musst zuerst mit deinem Schiff abdocken";
+        if (language.starts_with("it"))
+            return "Devi prima sganciare la tua nave";
+        return "You must undock your ship first";
+    }
+
     const char* orbitMessage()
     {
         const auto language = gameLanguage();
@@ -224,29 +273,56 @@ namespace
         return "You must be in orbit of this planet to land";
     }
 
+    const char* cruiseMessage()
+    {
+        const auto language = gameLanguage();
+        if (language.starts_with("es"))
+            return "Usa el modo crucero para llegar a este destino";
+        if (language.starts_with("fr"))
+            return "Utilisez le mode croisière pour rejoindre cette destination";
+        if (language.starts_with("de"))
+            return "Nutze den Reisemodus, um dieses Ziel zu erreichen";
+        if (language.starts_with("it"))
+            return "Usa la modalità crociera per raggiungere questa destinazione";
+        return "Use cruise mode to reach this destination";
+    }
+
     struct State
     {
         bool flying;
+        bool station;
         bool farTravel;
+        bool gravJump;
         uint32_t orbited;
         uint32_t current;
+        uint32_t fromSystem;
+        uint32_t toSystem;
         bool failed;
     };
 
     // No C++ objects here: __try does not allow them
-    State readState()
+    State readState(uint32_t body)
     {
-        State state{ false, true, 0, 0, false };
+        State state{ false, false, true, true, 0, 0, 0, 0, false };
         __try
         {
             void* player = *game.player;
             void* ship = player ? game.playerShip(player, true) : nullptr;
             state.flying = ship && game.isPlayerShip(ship) && game.inSpace(ship, false);
+            // In space but not in the player's ship: a station, or another ship
+            state.station = !state.flying && player && (game.inSpace(player, false) || (ship && game.inSpace(ship, false)));
             state.farTravel = game.farTravelEnabled();
+            state.gravJump = game.gravJumpEnabled();
             if (state.flying)
                 game.orbitedBody(&state.orbited);
-            else if (player)
+            if (player)
                 game.currentBody(&state.current);
+            const uint32_t from = state.orbited != 0 ? state.orbited : state.current;
+            if (body != 0 && from != 0)
+            {
+                game.systemOf(&state.fromSystem, from);
+                game.systemOf(&state.toSystem, body);
+            }
         }
         __except (EXCEPTION_EXECUTE_HANDLER)
         {
@@ -255,23 +331,47 @@ namespace
         return state;
     }
 
-    bool canTravel(uint32_t body, bool ignoreDocked, bool landing, void* reason)
+    // Added to a refusal so that the star map obeys it: see installCourse
+    constexpr uint32_t alwaysRefuse = 0x100;
+
+    // The game only reads the lowest byte, as a bool
+    uint32_t canTravel(uint32_t body, bool ignoreDocked, bool landing, void* reason)
     {
+        const bool settingCourse = _ReturnAddress() == game.afterCourseCall;
         const bool answer = game.canTravel(body, ignoreDocked, landing, reason);
-        const auto state = readState();
+        const auto state = readState(body);
 
         // Without a known orbit nothing is refused: the script still charges for the trip
-        const bool restricted = answer && reason && !state.failed && !state.farTravel;
+        const bool restricted = reason && !state.failed && !state.farTravel;
         const bool notOrbiting = restricted && landing && state.flying && state.orbited != 0 && state.orbited != body;
         // Without a body it is not the player choosing in the star map
-        const bool notTakenOff = restricted && !landing && !state.flying && body != 0;
-        const bool refuse = notOrbiting || notTakenOff;
-        if (refuse)
-            game.setText(reason, notOrbiting ? orbitMessage() : takeOffMessage(), 0);
+        const bool notUndocked = restricted && state.station && body != 0;
+        // Landing on the current planet is fast travel on foot: up to the script
+        const bool notTakenOff = restricted && !state.flying && !state.station && body != 0 && (!landing || (state.current != 0 && state.current != body));
+        // Same rule as the game when the travel is confirmed: far travel is enough for any
+        // destination, and the grav jump only for another system
+        const bool knownSystems = state.fromSystem != 0 && state.toSystem != 0;
+        const bool sameSystem = state.fromSystem == state.toSystem;
+        const bool here = body == (state.orbited != 0 ? state.orbited : state.current);
+        const bool notAllowed = restricted && settingCourse && knownSystems && !here && (sameSystem || !state.gravJump);
+        const bool refuse = notOrbiting || notUndocked || notTakenOff || notAllowed;
+        // With the grav jump also disabled it may be a quest, and cruise mode may not work either
+        const bool canCruise = sameSystem && state.flying && state.gravJump;
+        // If the game already refuses, its own reason is kept, except in a station: it does not say what to do
+        if (refuse && (answer || notUndocked))
+        {
+            const char* message = notOrbiting ? orbitMessage()
+                : notUndocked                 ? undockMessage()
+                : notTakenOff                 ? takeOffMessage()
+                : canCruise                   ? cruiseMessage()
+                                              : *(sameSystem ? game.farTravelDisabledText : game.gravJumpDisabledText);
+            game.setText(reason, message ? message : "", 0);
+        }
 
         // The star map asks again and again: only changes are logged
-        const auto line = std::format("{} body {:08X}, orbiting {:08X}, at {:08X}, flying {}, far travel {}, game says {} -> {}{}", landing ? "Land" : "Travel",
-            body, state.orbited, state.current, state.flying, state.farTravel, answer, refuse ? "REFUSED" : "unchanged", state.failed ? " (error)" : "");
+        const auto line = std::format("{} body {:08X} (system {:08X}), orbiting {:08X}, at {:08X} (system {:08X}), flying {}, station {}, far travel {}, grav jump {}, game says {} -> {}{}",
+            landing ? "Land" : settingCourse ? "Course" : "Travel",
+            body, state.toSystem, state.orbited, state.current, state.fromSystem, state.flying, state.station, state.farTravel, state.gravJump, answer, refuse ? "REFUSED" : "unchanged", state.failed ? " (error)" : "");
         static std::mutex mutex;
         static std::string last;
         const std::scoped_lock lock(mutex);
@@ -280,7 +380,9 @@ namespace
             log(line);
             last = line;
         }
-        return answer && !refuse;
+        if (refuse)
+            return settingCourse ? alwaysRefuse : 0;
+        return answer ? 1 : 0;
     }
 
     bool writeDistance(uint8_t* call, const uint8_t* to)
@@ -295,14 +397,49 @@ namespace
         return true;
     }
 
+    // With a course already set, the star map ignores the answer and changes the destination.
+    // This makes it obey the refusals of this plugin, and nothing else changes.
+    bool installCourse(uint8_t* stub)
+    {
+        auto* after = game.afterCourseCall;
+        uint8_t code[] = {
+            0x0F, 0xBA, 0xE0, 0x08,                    // bt eax, 8 (alwaysRefuse)
+            0x0F, 0x82, 0, 0, 0, 0,                    // jc show the reason
+            0x45, 0x39, 0xAE, 0x80, 0x12, 0x00, 0x00,  // cmp [r14+1280h], r13d (replaced instruction)
+            0x0F, 0x85, 0, 0, 0, 0,                    // jne set the course (replaced instruction)
+            0xE9, 0, 0, 0, 0                           // jmp test al, al
+        };
+        const auto jumpTo = [&](size_t distanceAt, const uint8_t* to) {
+            const auto distance = static_cast<int32_t>(to - (stub + distanceAt + 4));
+            std::memcpy(code + distanceAt, &distance, sizeof(distance));
+        };
+        jumpTo(6, after + 13);
+        jumpTo(19, after + 9 + 0x1F);
+        jumpTo(24, after + 9);
+        std::memcpy(stub, code, sizeof(code));
+        FlushInstructionCache(GetCurrentProcess(), stub, sizeof(code));
+
+        uint8_t jump[9] = { 0xE9, 0, 0, 0, 0, 0x90, 0x90, 0x90, 0x90 };
+        const auto distance = static_cast<int32_t>(stub - (after + 5));
+        std::memcpy(jump + 1, &distance, sizeof(distance));
+        DWORD protection{};
+        if (!VirtualProtect(after, sizeof(jump), PAGE_EXECUTE_READWRITE, &protection))
+            return false;
+        std::memcpy(after, jump, sizeof(jump));
+        VirtualProtect(after, sizeof(jump), protection, &protection);
+        FlushInstructionCache(GetCurrentProcess(), after, sizeof(jump));
+        return true;
+    }
+
     std::string install(const SFSEInterface* sfse)
     {
         // jmp qword ptr [rip+0], followed by the address
         constexpr uint8_t jump[] = { 0xFF, 0x25, 0x00, 0x00, 0x00, 0x00 };
         const auto destination = &canTravel;
+        constexpr size_t courseSize = 32;
 
         const auto* trampoline = static_cast<SFSETrampolineInterface*>(sfse->QueryInterface(sfse::interfaceTrampoline));
-        auto* stub = trampoline ? static_cast<uint8_t*>(trampoline->AllocateFromBranchPool(sfse->GetPluginHandle(), sizeof(jump) + sizeof(destination))) : nullptr;
+        auto* stub = trampoline ? static_cast<uint8_t*>(trampoline->AllocateFromBranchPool(sfse->GetPluginHandle(), sizeof(jump) + sizeof(destination) + courseSize)) : nullptr;
         if (!stub)
             return "SFSE did not provide memory for the hook";
 
@@ -325,6 +462,10 @@ namespace
                 writeDistance(game.calls[i], reinterpret_cast<uint8_t*>(game.canTravel));
             return "the game memory could not be written";
         }
+
+        // Without this only the first destination is refused
+        if (!installCourse(stub + sizeof(jump) + sizeof(destination)))
+            log("The star map course function could not be changed");
         return {};
     }
 
@@ -346,7 +487,7 @@ extern "C" __declspec(dllexport) SFSEPluginVersionData SFSEPlugin_Version = {
     .dataVersion = 1,
     .pluginVersion = 1,
     .name = "FastTravelRestrictions",
-    .author = "atgrau",
+    .author = "Artioner",
     // Nothing is hardcoded: every address is searched for, and without them nothing is changed
     .addressIndependence = sfse::addressLibraryV2,
     .structureIndependence = sfse::layout_1_14_70,

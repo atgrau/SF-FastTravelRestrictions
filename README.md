@@ -12,9 +12,11 @@ Fast travel has a cost. Skipping the walk, the takeoff or space travel can be ch
 
 ## Shortcuts
 
-- **On foot**: fast traveling to another point on the planet while outside your ship.
-- **Takeoff**: leaving the surface without taking off yourself from the pilot seat.
-- **Space travel**: reaching another planet without passing through its orbit, or another system without the grav jump animation.
+Walking, taking off and flying yourself is always free. Only skipping it can be charged or blocked:
+
+- **Skipping the walk**: fast traveling to another point on the planet or station while outside your ship.
+- **Skipping takeoff**: leaving the surface without taking off yourself from the pilot seat.
+- **Skipping space travel**: reaching another planet without passing through its orbit, or another system without the grav jump animation.
 
 Grav jumps with the animation (seated in the pilot seat, in space) are always free.
 
@@ -31,7 +33,7 @@ Gameplay Options > Fast Travel Restrictions:
 
 ### Modes
 
-| Mode | On foot | Takeoff | Space travel | XP bonus |
+| Mode | Skipping the walk | Skipping takeoff | Skipping space travel | XP bonus |
 |---|---|---|---|---|
 | Permissive | Free | Free | Free | 0% |
 | Streamlined | Free | Charged | Charged | 2% |
@@ -40,24 +42,24 @@ Gameplay Options > Fast Travel Restrictions:
 | Simulation | Blocked | Blocked | Blocked | 8% |
 
 - **Immersive**: go to your ship and take off yourself.
-- **Simulation**: you can only fast travel seated in the pilot seat. To reach other planets or systems, fly in cruise mode or use the grav jump.
+- **Simulation**: you can only fast travel in space, seated in the pilot seat. To reach other planets, fly in cruise mode; to reach other systems, use the grav jump.
 
 ### Fast travel on foot
 
 - **Per mode**: free, charged or blocked, as in the table above.
-- **Always allowed**: in Immersive and Simulation, fast travel on foot is charged instead of blocked, also from inside your landed ship. The other modes do not change. Reaching orbit with the star map without taking off is still an unauthorized jump.
+- **Always allowed**: in Immersive and Simulation, fast travel on foot on a planet is charged instead of blocked, also from inside your landed ship. In stations it is still blocked. The other modes do not change. Reaching orbit with the star map without taking off is still an unauthorized jump.
 
 ### Cost
 
-One charge per trip, adding every shortcut you skipped.
+One charge per trip, adding every step you skipped.
 
-| Shortcut | Credits | Health |
+| What you skip | Credits | Health |
 |---|---|---|
-| On foot | 500 credits | 25% affliction chance, no environmental damage |
-| Takeoff | 500 credits + mass | 5–10% environmental damage, 25% affliction chance |
-| Another planet | 1000 credits + mass | 10–20% environmental damage, 50% affliction chance |
-| Another system | 2000 credits + mass | 20–30% environmental damage, 75% affliction chance |
-| Unauthorized jump | 10,000 credits + mass | 1–3 afflictions, environmental damage down to 10% health |
+| The walk (fast travel on foot) | 500 credits | 25% affliction chance, no environmental damage |
+| The takeoff | 500 credits + mass | 5–10% environmental damage, 25% affliction chance |
+| The flight to another planet | 1000 credits + mass | 10–20% environmental damage, 50% affliction chance |
+| The flight to another system | 2000 credits + mass | 20–30% environmental damage, 75% affliction chance |
+| A blocked step (unauthorized jump) | 10,000 credits + mass | 1–3 afflictions, environmental damage down to 10% health |
 
 - **Mass**: half your ship's mass, as shown in the ship menu, added once per trip.
 - **Credits**: what you cannot pay becomes transit debt, collected automatically once you have credits again.
@@ -77,10 +79,16 @@ In Simulation, the star map can still land the ship directly on a planet it is n
 
 ![You must take off with your ship first](images/take_off_first_en.png)
 
-In Immersive and Simulation, it also refuses to leave a planet with the star map while you are on the ground.
+In Immersive and Simulation, it also refuses to leave a planet with the star map while you are on the ground, or in a station.
 
-- Grav jumps and landing on the planet or moon you are orbiting work as usual.
-- Install: copy the `SFSE` folder of [`SF_FastTravelRestrictions_OrbitLock_1.1.zip`](release/3.1/SF_FastTravelRestrictions_OrbitLock_1.1.zip) to the game's `Data` folder and start the game through SFSE.
+![You must undock your ship first](images/undock_first_en.png)
+
+It also stops you from setting a course in the star map that the mode does not allow (far travel or grav jump disabled). For another planet in the same system, it tells you to use cruise mode. Without the plugin, the game lets you set the course and refuses when you confirm.
+
+![Use cruise mode to reach this destination](images/cruise_mode_en.png)
+
+- Allowed grav jumps and landing on the planet or moon you are orbiting work as usual.
+- Install: copy the `SFSE` folder of [`SF_FastTravelRestrictions_OrbitLock_1.2.zip`](release/3.1/SF_FastTravelRestrictions_OrbitLock_1.2.zip) to the game's `Data` folder and start the game through SFSE.
 - Made for game version 1.16.244. If it does not recognize the game, it changes nothing and the surcharge applies.
 - Log: `Documents\My Games\Starfield\SFSE\Logs\FastTravelRestrictions.log`.
 
@@ -103,7 +111,7 @@ SFSE is only needed for the optional Orbit Lock plugin. As with any mod not from
 
 ## Stuck in a quest?
 
-If a quest or situation the mod does not foresee needs a trip that it blocks, set Fast Travel Mode to Permissive, make the trip, and switch back to your mode. Then please report it in the Bugs tab on [Nexus Mods](https://www.nexusmods.com/starfield/mods/9155), with the quest and where you were.
+If a quest or situation the mod does not foresee needs a trip that it blocks, set Fast Travel Mode to Permissive, make the trip, and switch back to your mode. Then please report it in the Bugs tab on [Nexus Mods](https://www.nexusmods.com/starfield/mods/9155), with the quest and where you were. Please also report it if a quest moves you or your ship and the mod charges you for it.
 
 ## Uninstallation
 

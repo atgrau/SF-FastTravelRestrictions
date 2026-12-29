@@ -118,24 +118,24 @@ footer{max-width:1100px;margin:64px auto 0;padding:24px;border-top:1px solid var
   <h2 data-i18n="nav.gameplay">Gameplay</h2>
   <h3 data-i18n="gp.title">Three shortcuts, each one free, charged or blocked</h3>
   <div class="cards">
-    <div class="card"><h4 data-i18n="s.foot">On foot</h4><p data-i18n="s.foot.p">Fast traveling to another point on the planet while outside your ship.</p></div>
-    <div class="card"><h4 data-i18n="s.takeoff">Takeoff</h4><p data-i18n="s.takeoff.p">Leaving the surface without taking off yourself from the pilot seat.</p></div>
-    <div class="card"><h4 data-i18n="s.space">Space travel</h4><p data-i18n="s.space.p">Reaching another planet without passing through its orbit, or another system without the grav jump animation.</p></div>
+    <div class="card"><h4 data-i18n="s.foot">Skipping the walk</h4><p data-i18n="s.foot.p">Fast traveling to another point on the planet or station while outside your ship.</p></div>
+    <div class="card"><h4 data-i18n="s.takeoff">Skipping takeoff</h4><p data-i18n="s.takeoff.p">Leaving the surface without taking off yourself from the pilot seat.</p></div>
+    <div class="card"><h4 data-i18n="s.space">Skipping space travel</h4><p data-i18n="s.space.p">Reaching another planet without passing through its orbit, or another system without the grav jump animation.</p></div>
   </div>
-  <p class="note" data-i18n="gp.note">Grav jumps with the animation (seated in the pilot seat, in space) are always free.</p>
+  <p class="note" data-i18n="gp.note">Walking, taking off and flying yourself is always free: only skipping it can be charged or blocked. Grav jumps with the animation (seated in the pilot seat, in space) are also free.</p>
 
   <div style="height:34px"></div>
   <h3 data-i18n="modes.title">Five modes</h3>
   <div class="tablewrap"><table>
-    <tr><th data-i18n="th.mode">Mode</th><th data-i18n="s.foot">On foot</th><th data-i18n="s.takeoff">Takeoff</th><th data-i18n="s.space">Space travel</th><th data-i18n="th.xp">XP bonus</th></tr>
+    <tr><th data-i18n="th.mode">Mode</th><th data-i18n="s.foot">Skipping the walk</th><th data-i18n="s.takeoff">Skipping takeoff</th><th data-i18n="s.space">Skipping space travel</th><th data-i18n="th.xp">XP bonus</th></tr>
     <tr><td data-i18n="m.perm">Permissive</td><td class="free" data-i18n="v.free">Free</td><td class="free" data-i18n="v.free">Free</td><td class="free" data-i18n="v.free">Free</td><td>0%</td></tr>
     <tr><td><span data-i18n="m.stream">Streamlined</span> <span class="muted" data-i18n="m.default">(default)</span></td><td class="free" data-i18n="v.free">Free</td><td class="paid" data-i18n="v.charged">Charged</td><td class="paid" data-i18n="v.charged">Charged</td><td>+2%</td></tr>
     <tr><td data-i18n="m.real">Realistic</td><td class="paid" data-i18n="v.charged">Charged</td><td class="paid" data-i18n="v.charged">Charged</td><td class="paid" data-i18n="v.charged">Charged</td><td>+4%</td></tr>
     <tr><td data-i18n="m.imm">Immersive</td><td class="block" data-i18n="v.blocked">Blocked</td><td class="block" data-i18n="v.blocked">Blocked</td><td class="paid" data-i18n="v.charged">Charged</td><td>+6%</td></tr>
     <tr><td data-i18n="m.sim">Simulation</td><td class="block" data-i18n="v.blocked">Blocked</td><td class="block" data-i18n="v.blocked">Blocked</td><td class="block" data-i18n="v.blocked">Blocked</td><td>+8%</td></tr>
   </table></div>
-  <p class="note" data-i18n="modes.note">Simulation: you can only fast travel from the pilot seat. To reach other planets or systems, fly in cruise mode or use the grav jump. Everything is set in Gameplay Options, and the game's Help menu has a full entry.</p>
-  <p class="note" data-i18n="foot.note"><b>Fast travel on foot</b> option. Per mode (default): as in the table. Always allowed: in Immersive and Simulation, traveling on foot is charged instead of blocked, also from inside your landed ship. The other modes do not change.</p>
+  <p class="note" data-i18n="modes.note">Simulation: you can only fast travel in space, seated in the pilot seat. To reach other planets, fly in cruise mode; to reach other systems, use the grav jump. Everything is set in Gameplay Options, and the game's Help menu has a full entry.</p>
+  <p class="note" data-i18n="foot.note"><b>Fast travel on foot</b> option. Per mode (default): as in the table. Always allowed: in Immersive and Simulation, fast traveling on foot on a planet is charged instead of blocked, also from inside your landed ship. In stations it is still blocked. The other modes do not change.</p>
 </section>
 
 <section id="cost">
@@ -143,10 +143,10 @@ footer{max-width:1100px;margin:64px auto 0;padding:24px;border-top:1px solid var
   <h3 data-i18n="cost.title">Pay the Transit Authority, or pay with your body</h3>
   <div class="tablewrap"><table>
     <tr><th data-i18n="th.shortcut">Shortcut</th><th data-i18n="th.credits">Credits</th><th data-i18n="th.health">Health</th></tr>
-    <tr><td data-i18n="s.foot">On foot</td><td data-i18n="c.foot">500 credits</td><td data-i18n="h.foot">25% affliction chance</td></tr>
-    <tr><td data-i18n="s.takeoff">Takeoff</td><td data-i18n="c.takeoff">500 credits + mass</td><td data-i18n="h.takeoff">5–10% damage, 25% affliction chance</td></tr>
-    <tr><td data-i18n="r.planet">Another planet</td><td data-i18n="c.planet">1000 credits + mass</td><td data-i18n="h.planet">10–20% damage, 50% affliction chance</td></tr>
-    <tr><td data-i18n="r.system">Another system</td><td data-i18n="c.system">2000 credits + mass</td><td data-i18n="h.system">20–30% damage, 75% affliction chance</td></tr>
+    <tr><td data-i18n="s.foot">Skipping the walk</td><td data-i18n="c.foot">500 credits</td><td data-i18n="h.foot">25% affliction chance</td></tr>
+    <tr><td data-i18n="s.takeoff">Skipping takeoff</td><td data-i18n="c.takeoff">500 credits + mass</td><td data-i18n="h.takeoff">5–10% damage, 25% affliction chance</td></tr>
+    <tr><td data-i18n="r.planet">Skipping the flight to another planet</td><td data-i18n="c.planet">1000 credits + mass</td><td data-i18n="h.planet">10–20% damage, 50% affliction chance</td></tr>
+    <tr><td data-i18n="r.system">Skipping the flight to another system</td><td data-i18n="c.system">2000 credits + mass</td><td data-i18n="h.system">20–30% damage, 75% affliction chance</td></tr>
     <tr><td data-i18n="r.unauth">Unauthorized jump</td><td data-i18n="c.unauth">10,000 credits + mass</td><td data-i18n="h.unauth">1–3 afflictions, down to 10% health</td></tr>
   </table></div>
   <p class="note" data-i18n="cost.note">Mass is half your ship's mass, added once per trip. Unpaid credits become transit debt, collected automatically. Health costs are never lethal and heal as usual. A blocked step that the game lets through anyway counts as an unauthorized jump.</p>
@@ -159,9 +159,14 @@ footer{max-width:1100px;margin:64px auto 0;padding:24px;border-top:1px solid var
   <img id="orbitlock" class="shot" src="img/orbit_lock_en.png" width="744" height="237" loading="lazy" data-i18n-alt="ol.alt" alt="Star map message: You must be in orbit of this planet to land">
   <p data-i18n="ol.p2">In Immersive and Simulation, it also refuses to leave a planet with the star map while you are on the ground: “You must take off with your ship first”.</p>
   <img id="takeoff" class="shot" src="img/take_off_first_en.png" width="653" height="229" loading="lazy" data-i18n-alt="ol.alt2" alt="Star map message: You must take off with your ship first">
+  <p data-i18n="ol.p3">In a station, it asks you to undock first: “You must undock your ship first”.</p>
+  <img id="undock" class="shot" src="img/undock_first_en.png" width="690" height="221" loading="lazy" data-i18n-alt="ol.alt3" alt="Star map message: You must undock your ship first">
+  <p data-i18n="ol.p4">In Simulation, if you choose another planet in the same system, it tells you how to get there: “Use cruise mode to reach this destination”.</p>
+  <img id="cruise" class="shot" src="img/cruise_mode_en.png" width="606" height="232" loading="lazy" data-i18n-alt="ol.alt4" alt="Star map message: Use cruise mode to reach this destination">
   <div class="cards">
     <div class="card"><h4 data-i18n="ol.a">What changes</h4><ul>
       <li data-i18n="ol.a1">You must reach the orbit of a planet or moon before landing on it, and take off yourself before leaving one.</li>
+      <li data-i18n="ol.a5">The star map no longer lets you set a course that the mode does not allow. For another planet in the same system, it tells you to use cruise mode. Without the plugin, the game only refuses when you confirm.</li>
       <li data-i18n="ol.a2">Grav jumps and landing on the planet you are orbiting work as usual.</li>
       <li data-i18n="ol.a3">The message follows the game's language: English, Spanish, French, German or Italian.</li>
       <li data-i18n="ol.a4">Without the plugin, the mod works the same and the surcharge applies.</li>
@@ -173,7 +178,7 @@ footer{max-width:1100px;margin:64px auto 0;padding:24px;border-top:1px solid var
     </ol></div>
   </div>
   <div class="cta">
-    <a class="btn primary" href="https://github.com/atgrau/SF-FastTravelRestrictions/releases/download/v3.1/SF_FastTravelRestrictions_OrbitLock_1.1.zip" data-i18n="ol.d">Download Orbit Lock</a>
+    <a class="btn primary" href="https://github.com/atgrau/SF-FastTravelRestrictions/releases/download/v3.1/SF_FastTravelRestrictions_OrbitLock_1.2.zip" data-i18n="ol.d">Download Orbit Lock</a>
     <a class="btn ghost" href="https://www.nexusmods.com/starfield/mods/9155?tab=files">Nexus Mods</a>
   </div>
   <p class="note" data-i18n="ol.q"><b>Stuck in a quest?</b> If a quest needs a trip that the mod blocks, set Fast Travel Mode to Permissive, make the trip, and switch back to your mode. Then please report it in the Bugs tab on Nexus Mods, with the quest and where you were.</p>
@@ -249,25 +254,25 @@ footer{max-width:1100px;margin:64px auto 0;padding:24px;border-top:1px solid var
 const I18N = {
 es: {
   "meta.title": "Fast Travel Restrictions · Mod de Starfield",
-  "meta.desc": "El viaje rápido tiene un precio. Saltarte el paseo, el despegue o el viaje espacial puede costarte créditos o salud, o estar bloqueado. Cinco modos, de Permisivo a Simulación. En español, inglés, francés, alemán e italiano.",
+  "meta.desc": "El viaje rápido tiene un precio. Saltarte el viaje a pie, el despegue o el viaje espacial puede costarte créditos o salud, o estar bloqueado. Cinco modos, de Permisivo a Simulación. En español, inglés, francés, alemán e italiano.",
   "nav.gameplay": "Jugabilidad", "nav.cost": "Coste", "nav.tech": "Técnico",
   "hero.alt": "Fast Travel Restrictions 3.1: atajos de pago o bloqueados, paga en créditos o en salud, cinco modos.",
-  "lead.big": "El viaje rápido tiene un precio. Saltarte el paseo, el despegue o el viaje espacial puede costarte créditos o salud, o estar bloqueado. Cinco modos, de Permisivo a Simulación. En español, inglés, francés, alemán e italiano.",
+  "lead.big": "El viaje rápido tiene un precio. Saltarte el viaje a pie, el despegue o el viaje espacial puede costarte créditos o salud, o estar bloqueado. Cinco modos, de Permisivo a Simulación. En español, inglés, francés, alemán e italiano.",
   "lead.lore": "«Cada salto por los Sistemas Colonizados queda registrado en la baliza de navegación de tu nave. Saltarte la autorización de despegue, la aproximación orbital o un salto gravitatorio como es debido le supone a la Autoridad de Tránsito más control de tráfico, y te lo cobra. ¿No puedes pagar? Queda en tu historial de tránsito hasta que puedas.»",
   "cta.nexus": "Descargar en Nexus Mods", "cta.github": "Código en GitHub",
   "gp.title": "Tres atajos: cada uno gratis, de pago o bloqueado",
-  "s.foot": "A pie", "s.foot.p": "Viajar rápido a otro punto del planeta estando fuera de la nave.",
-  "s.takeoff": "Despegue", "s.takeoff.p": "Salir de la superficie sin despegar tú mismo desde el asiento de piloto.",
-  "s.space": "Viaje espacial", "s.space.p": "Llegar a otro planeta sin pasar por su órbita, o a otro sistema sin la animación del salto gravitatorio.",
-  "gp.note": "Los saltos gravitatorios con animación (sentado en el asiento de piloto, en el espacio) siempre son gratis.",
+  "s.foot": "Saltarse el viaje a pie", "s.foot.p": "Viajar rápido a otro punto del planeta o de la estación estando fuera de la nave.",
+  "s.takeoff": "Saltarse el despegue", "s.takeoff.p": "Salir de la superficie sin despegar tú mismo desde el asiento de piloto.",
+  "s.space": "Saltarse el viaje espacial", "s.space.p": "Llegar a otro planeta sin pasar por su órbita, o a otro sistema sin la animación del salto gravitatorio.",
+  "gp.note": "Caminar, despegar y volar tú mismo siempre es gratis: solo saltártelo puede ser de pago o estar bloqueado. Los saltos gravitatorios con animación (sentado en el asiento de piloto, en el espacio) también son gratis.",
   "modes.title": "Cinco modos", "th.mode": "Modo", "th.xp": "Bonus de PE",
   "m.perm": "Permisivo", "m.stream": "Ágil", "m.real": "Realista", "m.imm": "Inmersivo", "m.sim": "Simulación", "m.default": "(por defecto)",
   "v.free": "Gratis", "v.charged": "De pago", "v.blocked": "Bloqueado",
-  "modes.note": "Simulación: solo puedes viajar rápido desde el asiento de piloto. Para ir a otros planetas o sistemas, vuela en modo crucero o usa el salto gravitatorio. Todo se configura en Opciones de juego, y el menú de Ayuda del juego tiene una entrada completa.",
-  "foot.note": "Opción <b>Viaje rápido a pie</b>. Según el modo (por defecto): como en la tabla. Siempre permitido: en Inmersivo y Simulación, viajar a pie se paga en vez de estar bloqueado, también desde dentro de la nave posada. Los demás modos no cambian.",
+  "modes.note": "Simulación: solo puedes viajar rápido en el espacio y sentado en el asiento de piloto. Para ir a otros planetas, vuela en modo crucero; para ir a otros sistemas, usa el salto gravitatorio. Todo se configura en Opciones de juego, y el menú de Ayuda del juego tiene una entrada completa.",
+  "foot.note": "Opción <b>Viaje rápido a pie</b>. Según el modo (por defecto): como en la tabla. Siempre permitido: en Inmersivo y Simulación, en los planetas, el viaje rápido a pie se paga en vez de estar bloqueado, también desde dentro de la nave posada. En las estaciones sigue bloqueado. Los demás modos no cambian.",
   "cost.title": "Paga a la Autoridad de Tránsito, o paga con tu cuerpo",
   "th.shortcut": "Atajo", "th.credits": "Créditos", "th.health": "Salud",
-  "r.planet": "Otro planeta", "r.system": "Otro sistema", "r.unauth": "Salto no autorizado",
+  "r.planet": "Saltarse el vuelo a otro planeta", "r.system": "Saltarse el vuelo a otro sistema", "r.unauth": "Salto no autorizado",
   "c.foot": "500 créditos", "c.takeoff": "500 créditos + masa", "c.planet": "1000 créditos + masa", "c.system": "2000 créditos + masa", "c.unauth": "10 000 créditos + masa",
   "h.foot": "25% de probabilidad de dolencia", "h.takeoff": "5–10% de daño, 25% de probabilidad de dolencia", "h.planet": "10–20% de daño, 50% de probabilidad de dolencia", "h.system": "20–30% de daño, 75% de probabilidad de dolencia", "h.unauth": "1–3 dolencias, hasta quedar al 10% de salud",
   "cost.note": "«Masa» es la mitad de la masa de tu nave, y se suma una vez por viaje. Los créditos que no puedas pagar pasan a deuda de tránsito, que se cobra sola. El coste en salud nunca es mortal y se cura como siempre. Un paso bloqueado que el juego deja pasar igualmente cuenta como salto no autorizado.",
@@ -275,8 +280,11 @@ es: {
   "ol.k": "Plugin opcional · requiere SFSE",
   "ol.p1": "En Simulación, el mapa estelar aún puede aterrizar tu nave directamente en un planeta que no estás orbitando. El mod por sí solo únicamente puede cobrártelo después, como salto no autorizado. Con Orbit Lock, el aterrizaje se rechaza y el mapa estelar te dice por qué: «Debes estar en la órbita de este planeta para aterrizar».",
   "ol.p2": "En Inmersivo y Simulación, tampoco te deja salir de un planeta con el mapa estelar mientras estás en tierra: «Primero debes despegar con tu nave».", "ol.alt2": "Mensaje del mapa estelar: Primero debes despegar con tu nave",
+  "ol.p3": "En una estación, te pide que desatraques primero: «Primero debes desatracar con tu nave».", "ol.alt3": "Mensaje del mapa estelar: Primero debes desatracar con tu nave",
+  "ol.p4": "En Simulación, si marcas otro planeta del mismo sistema, te dice cómo llegar: «Usa el modo crucero para llegar a este destino».", "ol.alt4": "Mensaje del mapa estelar: Usa el modo crucero para llegar a este destino",
   "ol.a": "Qué cambia",
   "ol.a1": "Tienes que llegar a la órbita de un planeta o luna antes de aterrizar, y despegar tú mismo antes de salir de uno.",
+  "ol.a5": "El mapa estelar ya no te deja marcar una ruta que el modo no permite. Para otro planeta del mismo sistema, te dice que uses el modo crucero. Sin el plugin, el juego solo te avisa al confirmar.",
   "ol.a2": "Los saltos gravitatorios y aterrizar en el planeta que orbitas funcionan como siempre.",
   "ol.a3": "El mensaje sigue el idioma del juego: español, inglés, francés, alemán o italiano.",
   "ol.a4": "Sin el plugin, el mod funciona igual y se aplica el recargo.",
@@ -326,18 +334,18 @@ fr: {
   "lead.lore": "« Chaque saut à travers les Systèmes colonisés est enregistré par la balise de navigation de votre vaisseau. Sauter l'autorisation de décollage, l'approche orbitale ou un vrai saut gravitationnel impose à l'Autorité de transit un contrôle du trafic supplémentaire, et elle vous le facture. Vous ne pouvez pas payer ? Cela reste inscrit à votre dossier de transit jusqu'à ce que vous le puissiez. »",
   "cta.nexus": "Télécharger sur Nexus Mods", "cta.github": "Code source sur GitHub",
   "gp.title": "Trois raccourcis, chacun gratuit, payant ou bloqué",
-  "s.foot": "À pied", "s.foot.p": "Voyager rapidement vers un autre point de la planète hors de votre vaisseau.",
-  "s.takeoff": "Décollage", "s.takeoff.p": "Quitter la surface sans décoller vous-même depuis le siège du pilote.",
-  "s.space": "Voyage spatial", "s.space.p": "Atteindre une autre planète sans passer par son orbite, ou un autre système sans l'animation du saut gravitationnel.",
-  "gp.note": "Les sauts gravitationnels avec animation (assis dans le siège du pilote, dans l'espace) sont toujours gratuits.",
+  "s.foot": "Sauter la marche", "s.foot.p": "Voyager rapidement vers un autre point de la planète ou de la station hors de votre vaisseau.",
+  "s.takeoff": "Sauter le décollage", "s.takeoff.p": "Quitter la surface sans décoller vous-même depuis le siège du pilote.",
+  "s.space": "Sauter le voyage spatial", "s.space.p": "Atteindre une autre planète sans passer par son orbite, ou un autre système sans l'animation du saut gravitationnel.",
+  "gp.note": "Marcher, décoller et voler vous-même est toujours gratuit : seul le fait de sauter ces étapes peut être payant ou bloqué. Les sauts gravitationnels avec animation (assis dans le siège du pilote, dans l'espace) sont aussi gratuits.",
   "modes.title": "Cinq modes", "th.mode": "Mode", "th.xp": "Bonus d'XP",
   "m.perm": "Permissif", "m.stream": "Simplifié", "m.real": "Réaliste", "m.imm": "Immersif", "m.sim": "Simulation", "m.default": "(par défaut)",
   "v.free": "Gratuit", "v.charged": "Payant", "v.blocked": "Bloqué",
-  "modes.note": "Simulation : vous ne pouvez voyager rapidement que depuis le siège du pilote. Pour rejoindre d'autres planètes ou systèmes, volez en mode croisière ou utilisez le saut gravitationnel. Tout se règle dans les Options de gameplay, et le menu Aide du jeu contient une entrée complète.",
-  "foot.note": "Option <b>Voyage rapide à pied</b>. Selon le mode (par défaut) : comme dans le tableau. Toujours autorisé : en Immersif et Simulation, voyager à pied est payant au lieu d'être bloqué, y compris depuis votre vaisseau posé. Les autres modes ne changent pas.",
+  "modes.note": "Simulation : vous ne pouvez voyager rapidement que dans l'espace, assis dans le siège du pilote. Pour rejoindre d'autres planètes, volez en mode croisière ; pour d'autres systèmes, utilisez le saut gravitationnel. Tout se règle dans les Options de gameplay, et le menu Aide du jeu contient une entrée complète.",
+  "foot.note": "Option <b>Voyage rapide à pied</b>. Selon le mode (par défaut) : comme dans le tableau. Toujours autorisé : en Immersif et Simulation, sur les planètes, le voyage rapide à pied est payant au lieu d'être bloqué, y compris depuis votre vaisseau posé. Dans les stations, il reste bloqué. Les autres modes ne changent pas.",
   "cost.title": "Payez l'Autorité de transit, ou payez de votre corps",
   "th.shortcut": "Raccourci", "th.credits": "Crédits", "th.health": "Santé",
-  "r.planet": "Autre planète", "r.system": "Autre système", "r.unauth": "Saut non autorisé",
+  "r.planet": "Sauter le vol vers une autre planète", "r.system": "Sauter le vol vers un autre système", "r.unauth": "Saut non autorisé",
   "c.foot": "500 crédits", "c.takeoff": "500 crédits + masse", "c.planet": "1000 crédits + masse", "c.system": "2000 crédits + masse", "c.unauth": "10 000 crédits + masse",
   "h.foot": "25 % de risque d'affection", "h.takeoff": "5–10 % de dégâts, 25 % de risque d'affection", "h.planet": "10–20 % de dégâts, 50 % de risque d'affection", "h.system": "20–30 % de dégâts, 75 % de risque d'affection", "h.unauth": "1 à 3 affections, jusqu'à 10 % de santé",
   "cost.note": "« Masse » correspond à la moitié de la masse de votre vaisseau, ajoutée une fois par voyage. Les crédits impayés deviennent une dette de transit, prélevée automatiquement. Le coût en santé n'est jamais mortel et se soigne normalement. Une étape bloquée que le jeu laisse tout de même passer compte comme un saut non autorisé.",
@@ -345,8 +353,11 @@ fr: {
   "ol.k": "Plugin optionnel · nécessite SFSE",
   "ol.p1": "En Simulation, la carte stellaire peut encore poser votre vaisseau directement sur une planète autour de laquelle vous n'êtes pas en orbite. Le mod seul ne peut que vous le facturer après coup, comme saut non autorisé. Avec Orbit Lock, l'atterrissage est refusé et la carte stellaire vous dit pourquoi : « Vous devez être en orbite autour de cette planète pour atterrir ».",
   "ol.p2": "En Immersif et Simulation, il refuse aussi de quitter une planète avec la carte stellaire tant que vous êtes au sol : « Vous devez d'abord décoller avec votre vaisseau ».", "ol.alt2": "Message de la carte stellaire : Vous devez d'abord décoller avec votre vaisseau",
+  "ol.p3": "Dans une station, il vous demande d'abord de désamarrer : « Vous devez d'abord désamarrer votre vaisseau ».", "ol.alt3": "Message de la carte stellaire : Vous devez d'abord désamarrer votre vaisseau",
+  "ol.p4": "En Simulation, si vous choisissez une autre planète du même système, il vous dit comment y aller : « Utilisez le mode croisière pour rejoindre cette destination ».", "ol.alt4": "Message de la carte stellaire : Utilisez le mode croisière pour rejoindre cette destination",
   "ol.a": "Ce qui change",
   "ol.a1": "Vous devez rejoindre l'orbite d'une planète ou d'une lune avant d'y atterrir, et décoller vous-même avant d'en quitter une.",
+  "ol.a5": "La carte stellaire ne vous laisse plus tracer un trajet que le mode n'autorise pas. Pour une autre planète du même système, elle vous dit d'utiliser le mode croisière. Sans le plugin, le jeu ne refuse qu'à la confirmation.",
   "ol.a2": "Les sauts gravitationnels et l'atterrissage sur la planète en orbite de laquelle vous êtes fonctionnent normalement.",
   "ol.a3": "Le message suit la langue du jeu : français, anglais, espagnol, allemand ou italien.",
   "ol.a4": "Sans le plugin, le mod fonctionne de la même façon et la surtaxe s'applique.",
@@ -396,18 +407,18 @@ de: {
   "lead.lore": "„Jeder Sprung durch die Siedlungssysteme wird von der Navigationsbake deines Schiffs protokolliert. Übersprungene Startfreigaben, Orbitalanflüge oder ordentliche Grav-Sprünge kosten die Transitbehörde zusätzliche Flugsicherung – und die stellt sie dir in Rechnung. Kannst du nicht zahlen? Dann landet es in deiner Transitakte, bis du es kannst.“",
   "cta.nexus": "Auf Nexus Mods herunterladen", "cta.github": "Quellcode auf GitHub",
   "gp.title": "Drei Abkürzungen, jede kostenlos, kostenpflichtig oder gesperrt",
-  "s.foot": "Zu Fuß", "s.foot.p": "Außerhalb deines Schiffs per Schnellreise zu einem anderen Punkt des Planeten reisen.",
-  "s.takeoff": "Start", "s.takeoff.p": "Die Oberfläche verlassen, ohne selbst vom Pilotensitz aus zu starten.",
-  "s.space": "Raumreise", "s.space.p": "Einen anderen Planeten erreichen, ohne durch seinen Orbit zu fliegen, oder ein anderes System ohne die Grav-Sprung-Animation.",
-  "gp.note": "Grav-Sprünge mit Animation (auf dem Pilotensitz, im Weltraum) sind immer kostenlos.",
+  "s.foot": "Fußweg überspringen", "s.foot.p": "Außerhalb deines Schiffs per Schnellreise zu einem anderen Punkt des Planeten oder der Station reisen.",
+  "s.takeoff": "Start überspringen", "s.takeoff.p": "Die Oberfläche verlassen, ohne selbst vom Pilotensitz aus zu starten.",
+  "s.space": "Raumreise überspringen", "s.space.p": "Einen anderen Planeten erreichen, ohne durch seinen Orbit zu fliegen, oder ein anderes System ohne die Grav-Sprung-Animation.",
+  "gp.note": "Selbst zu gehen, zu starten und zu fliegen ist immer kostenlos: Nur das Überspringen kann kostenpflichtig oder gesperrt sein. Grav-Sprünge mit Animation (auf dem Pilotensitz, im Weltraum) sind ebenfalls kostenlos.",
   "modes.title": "Fünf Modi", "th.mode": "Modus", "th.xp": "EP-Bonus",
   "m.perm": "Freizügig", "m.stream": "Vereinfacht", "m.real": "Realistisch", "m.imm": "Immersiv", "m.sim": "Simulation", "m.default": "(Standard)",
   "v.free": "Kostenlos", "v.charged": "Kostenpflichtig", "v.blocked": "Gesperrt",
-  "modes.note": "Simulation: Schnellreisen sind nur vom Pilotensitz aus möglich. Um andere Planeten oder Systeme zu erreichen, fliege im Reisemodus oder nutze den Grav-Sprung. Alles wird in den Gameplay-Optionen eingestellt, und das Hilfemenü des Spiels hat einen vollständigen Eintrag.",
-  "foot.note": "Option <b>Schnellreise zu Fuß</b>. Je nach Modus (Standard): wie in der Tabelle. Immer erlaubt: In Immersiv und Simulation kosten Schnellreisen zu Fuß etwas, statt gesperrt zu sein, auch aus deinem gelandeten Schiff heraus. Die anderen Modi ändern sich nicht.",
+  "modes.note": "Simulation: Schnellreisen sind nur im Weltraum vom Pilotensitz aus möglich. Um andere Planeten zu erreichen, fliege im Reisemodus; für andere Systeme nutze den Grav-Sprung. Alles wird in den Gameplay-Optionen eingestellt, und das Hilfemenü des Spiels hat einen vollständigen Eintrag.",
+  "foot.note": "Option <b>Schnellreise zu Fuß</b>. Je nach Modus (Standard): wie in der Tabelle. Immer erlaubt: In Immersiv und Simulation kosten Schnellreisen zu Fuß auf Planeten etwas, statt gesperrt zu sein, auch aus deinem gelandeten Schiff heraus. In Stationen bleiben sie gesperrt. Die anderen Modi ändern sich nicht.",
   "cost.title": "Bezahl die Transitbehörde – oder bezahl mit deinem Körper",
   "th.shortcut": "Abkürzung", "th.credits": "Credits", "th.health": "Gesundheit",
-  "r.planet": "Anderer Planet", "r.system": "Anderes System", "r.unauth": "Nicht autorisierter Sprung",
+  "r.planet": "Flug zu einem anderen Planeten überspringen", "r.system": "Flug zu einem anderen System überspringen", "r.unauth": "Nicht autorisierter Sprung",
   "c.foot": "500 Credits", "c.takeoff": "500 Credits + Masse", "c.planet": "1000 Credits + Masse", "c.system": "2000 Credits + Masse", "c.unauth": "10.000 Credits + Masse",
   "h.foot": "25 % Chance auf ein Leiden", "h.takeoff": "5–10 % Schaden, 25 % Chance auf ein Leiden", "h.planet": "10–20 % Schaden, 50 % Chance auf ein Leiden", "h.system": "20–30 % Schaden, 75 % Chance auf ein Leiden", "h.unauth": "1–3 Leiden, bis auf 10 % Gesundheit",
   "cost.note": "„Masse“ ist die Hälfte der Masse deines Schiffs, einmal pro Reise. Nicht bezahlte Credits werden zu Transitschulden, die automatisch eingezogen werden. Gesundheitskosten sind nie tödlich und heilen wie gewohnt. Ein gesperrter Schritt, den das Spiel trotzdem zulässt, zählt als nicht autorisierter Sprung.",
@@ -415,8 +426,11 @@ de: {
   "ol.k": "Optionales Plugin · benötigt SFSE",
   "ol.p1": "Im Modus Simulation kann die Sternenkarte dein Schiff weiterhin direkt auf einem Planeten landen lassen, in dessen Orbit du dich nicht befindest. Die Mod allein kann das nur nachträglich als nicht autorisierten Sprung berechnen. Mit Orbit Lock wird die Landung verweigert und die Sternenkarte nennt den Grund: „Du musst dich im Orbit dieses Planeten befinden, um zu landen“.",
   "ol.p2": "In Immersiv und Simulation verweigert es auch, einen Planeten mit der Sternenkarte zu verlassen, solange du am Boden bist: „Du musst zuerst mit deinem Schiff starten“.", "ol.alt2": "Meldung der Sternenkarte: Du musst zuerst mit deinem Schiff starten",
+  "ol.p3": "In einer Station fordert es dich auf, zuerst abzudocken: „Du musst zuerst mit deinem Schiff abdocken“.", "ol.alt3": "Meldung der Sternenkarte: Du musst zuerst mit deinem Schiff abdocken",
+  "ol.p4": "Wählst du in Simulation einen anderen Planeten im selben System, sagt es dir, wie du hinkommst: „Nutze den Reisemodus, um dieses Ziel zu erreichen“.", "ol.alt4": "Meldung der Sternenkarte: Nutze den Reisemodus, um dieses Ziel zu erreichen",
   "ol.a": "Was sich ändert",
   "ol.a1": "Du musst den Orbit eines Planeten oder Mondes erreichen, bevor du dort landest, und selbst starten, bevor du einen verlässt.",
+  "ol.a5": "Auf der Sternenkarte lässt sich kein Kurs mehr setzen, den der Modus nicht erlaubt. Bei einem anderen Planeten im selben System weist sie auf den Reisemodus hin. Ohne das Plugin lehnt das Spiel erst beim Bestätigen ab.",
   "ol.a2": "Grav-Sprünge und die Landung auf dem Planeten, in dessen Orbit du bist, funktionieren wie gewohnt.",
   "ol.a3": "Die Meldung folgt der Spielsprache: Deutsch, Englisch, Spanisch, Französisch oder Italienisch.",
   "ol.a4": "Ohne das Plugin funktioniert die Mod genauso und der Aufschlag wird fällig.",
@@ -466,18 +480,18 @@ it: {
   "lead.lore": "«Ogni salto attraverso i Sistemi Colonizzati viene registrato dal radiofaro di navigazione della tua nave. Saltare l'autorizzazione al decollo, l'avvicinamento orbitale o un vero salto gravitazionale costa all'Autorità di transito controllo del traffico extra, e te lo addebita. Non puoi pagare? Resta nel tuo registro di transito finché non potrai.»",
   "cta.nexus": "Scarica su Nexus Mods", "cta.github": "Codice sorgente su GitHub",
   "gp.title": "Tre scorciatoie, ognuna gratuita, a pagamento o bloccata",
-  "s.foot": "A piedi", "s.foot.p": "Viaggiare rapidamente verso un altro punto del pianeta stando fuori dalla nave.",
-  "s.takeoff": "Decollo", "s.takeoff.p": "Lasciare la superficie senza decollare tu stesso dal sedile del pilota.",
-  "s.space": "Viaggio spaziale", "s.space.p": "Raggiungere un altro pianeta senza passare per la sua orbita, o un altro sistema senza l'animazione del salto gravitazionale.",
-  "gp.note": "I salti gravitazionali con animazione (seduto sul sedile del pilota, nello spazio) sono sempre gratuiti.",
+  "s.foot": "Saltare il tragitto a piedi", "s.foot.p": "Viaggiare rapidamente verso un altro punto del pianeta o della stazione stando fuori dalla nave.",
+  "s.takeoff": "Saltare il decollo", "s.takeoff.p": "Lasciare la superficie senza decollare tu stesso dal sedile del pilota.",
+  "s.space": "Saltare il viaggio spaziale", "s.space.p": "Raggiungere un altro pianeta senza passare per la sua orbita, o un altro sistema senza l'animazione del salto gravitazionale.",
+  "gp.note": "Camminare, decollare e volare da soli è sempre gratuito: solo saltare questi passaggi può essere a pagamento o bloccato. I salti gravitazionali con animazione (seduto sul sedile del pilota, nello spazio) sono anch'essi gratuiti.",
   "modes.title": "Cinque modalità", "th.mode": "Modalità", "th.xp": "Bonus PE",
   "m.perm": "Permissiva", "m.stream": "Semplificata", "m.real": "Realistica", "m.imm": "Immersiva", "m.sim": "Simulazione", "m.default": "(predefinita)",
   "v.free": "Gratuito", "v.charged": "A pagamento", "v.blocked": "Bloccato",
-  "modes.note": "Simulazione: puoi viaggiare rapidamente solo dal sedile del pilota. Per raggiungere altri pianeti o sistemi, vola in modalità crociera o usa il salto gravitazionale. Tutto si configura in Opzioni di gioco, e il menu Aiuto del gioco ha una voce completa.",
-  "foot.note": "Opzione <b>Viaggio rapido a piedi</b>. In base alla modalità (predefinita): come nella tabella. Sempre consentito: in Immersiva e Simulazione, viaggiare a piedi si paga invece di essere bloccato, anche dall'interno della nave atterrata. Le altre modalità non cambiano.",
+  "modes.note": "Simulazione: puoi viaggiare rapidamente solo nello spazio, seduto sul sedile del pilota. Per raggiungere altri pianeti, vola in modalità crociera; per altri sistemi, usa il salto gravitazionale. Tutto si configura in Opzioni di gioco, e il menu Aiuto del gioco ha una voce completa.",
+  "foot.note": "Opzione <b>Viaggio rapido a piedi</b>. In base alla modalità (predefinita): come nella tabella. Sempre consentito: in Immersiva e Simulazione, sui pianeti il viaggio rapido a piedi si paga invece di essere bloccato, anche dall'interno della nave atterrata. Nelle stazioni resta bloccato. Le altre modalità non cambiano.",
   "cost.title": "Paga l'Autorità di transito, o paga con il tuo corpo",
   "th.shortcut": "Scorciatoia", "th.credits": "Crediti", "th.health": "Salute",
-  "r.planet": "Altro pianeta", "r.system": "Altro sistema", "r.unauth": "Salto non autorizzato",
+  "r.planet": "Saltare il volo verso un altro pianeta", "r.system": "Saltare il volo verso un altro sistema", "r.unauth": "Salto non autorizzato",
   "c.foot": "500 crediti", "c.takeoff": "500 crediti + massa", "c.planet": "1000 crediti + massa", "c.system": "2000 crediti + massa", "c.unauth": "10.000 crediti + massa",
   "h.foot": "25% di probabilità di afflizione", "h.takeoff": "5–10% di danno, 25% di probabilità di afflizione", "h.planet": "10–20% di danno, 50% di probabilità di afflizione", "h.system": "20–30% di danno, 75% di probabilità di afflizione", "h.unauth": "1–3 afflizioni, fino al 10% di salute",
   "cost.note": "«Massa» è metà della massa della tua nave, sommata una volta per viaggio. I crediti non pagati diventano debito di transito, riscosso automaticamente. Il costo in salute non è mai letale e si cura come al solito. Un passaggio bloccato che il gioco lascia passare comunque conta come salto non autorizzato.",
@@ -485,8 +499,11 @@ it: {
   "ol.k": "Plugin opzionale · richiede SFSE",
   "ol.p1": "In Simulazione, la mappa stellare può ancora far atterrare la nave direttamente su un pianeta attorno al quale non sei in orbita. La mod da sola può solo addebitartelo dopo, come salto non autorizzato. Con Orbit Lock, l'atterraggio viene rifiutato e la mappa stellare ti dice perché: «Devi essere in orbita attorno a questo pianeta per atterrare».",
   "ol.p2": "In Immersiva e Simulazione, impedisce anche di lasciare un pianeta con la mappa stellare mentre sei a terra: «Devi prima decollare con la tua nave».", "ol.alt2": "Messaggio della mappa stellare: Devi prima decollare con la tua nave",
+  "ol.p3": "In una stazione, ti chiede prima di sganciarti: «Devi prima sganciare la tua nave».", "ol.alt3": "Messaggio della mappa stellare: Devi prima sganciare la tua nave",
+  "ol.p4": "In Simulazione, se scegli un altro pianeta dello stesso sistema, ti dice come arrivarci: «Usa la modalità crociera per raggiungere questa destinazione».", "ol.alt4": "Messaggio della mappa stellare: Usa la modalità crociera per raggiungere questa destinazione",
   "ol.a": "Cosa cambia",
   "ol.a1": "Devi raggiungere l'orbita di un pianeta o di una luna prima di atterrarci, e decollare tu stesso prima di lasciarne uno.",
+  "ol.a5": "La mappa stellare non ti lascia più impostare una rotta che la modalità non consente. Per un altro pianeta dello stesso sistema, ti dice di usare la modalità crociera. Senza il plugin, il gioco rifiuta solo alla conferma.",
   "ol.a2": "I salti gravitazionali e l'atterraggio sul pianeta attorno al quale sei in orbita funzionano come al solito.",
   "ol.a3": "Il messaggio segue la lingua del gioco: italiano, inglese, spagnolo, francese o tedesco.",
   "ol.a4": "Senza il plugin, la mod funziona allo stesso modo e si applica il sovrapprezzo.",
@@ -545,6 +562,8 @@ function setLang(lang) {
   document.getElementById("poster").src = "img/title_" + lang + ".jpg";
   document.getElementById("orbitlock").src = "img/orbit_lock_" + (lang === "es" ? "es" : "en") + ".png";
   document.getElementById("takeoff").src = "img/take_off_first_" + (lang === "es" ? "es" : "en") + ".png";
+  document.getElementById("undock").src = "img/undock_first_" + (lang === "es" ? "es" : "en") + ".png";
+  document.getElementById("cruise").src = "img/cruise_mode_" + (lang === "es" ? "es" : "en") + ".png";
   document.documentElement.lang = lang;
   document.querySelectorAll(".langs button").forEach(b => b.setAttribute("aria-pressed", b.dataset.lang === lang));
   try { localStorage.setItem("ftr-lang", lang); } catch (e) {}

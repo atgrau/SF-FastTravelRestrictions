@@ -1,0 +1,30 @@
+#include <winver.h>
+
+// Details tab of the file properties. Keep the version in step with src\main.cpp
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION 1,2,0,0
+PRODUCTVERSION 1,2,0,0
+FILEFLAGSMASK VS_FFI_FILEFLAGSMASK
+FILEFLAGS 0
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_DLL
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "CompanyName", "Artioner"
+            VALUE "FileDescription", "Orbit Lock - Fast Travel Restrictions plugin for Starfield (SFSE)"
+            VALUE "FileVersion", "1.2.0"
+            VALUE "InternalName", "FastTravelRestrictions"
+            VALUE "LegalCopyright", "Copyright (c) 2026 Artioner. All rights reserved."
+            VALUE "OriginalFilename", "FastTravelRestrictions.dll"
+            VALUE "ProductName", "Fast Travel Restrictions - Orbit Lock"
+            VALUE "ProductVersion", "1.2.0"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 1200
+    END
+END

@@ -11,14 +11,15 @@ ScriptName FastTravelRestrictions Extends ReferenceAlias
 ;                      3 Immersive    3 / 3 / 2 / 0
 ;                      4 Simulation   3 / 3 / 3 / 1
 ;                    Foot: 0 free, 1 FeeFootLow, 2 FeeFootHigh, 3 blocked on
-;                    a surface outside the ship (from the ship: FeeFootHigh).
+;                    a surface or station outside the ship (from the ship: FeeFootHigh).
 ;                    Takeoff: 0 free, 1 FeeTakeoffLow, 2 FeeTakeoffHigh,
 ;                    3 manual (star map only from a flying ship).
 ;                    Space: 0 free, 2 FeeOtherPlanet / FeeOtherSystem + mass,
 ;                    3 cruise only inside a system.
 ;                    Pilot seat: 1 = star map only from the pilot seat.
 ;   FTR_GPO_Foot     Fast travel on foot: 0 per mode, 1 always allowed (foot
-;                    level 3 becomes 1: charged instead of blocked).
+;                    level 3 becomes 1: charged instead of blocked, except in
+;                    a station or a docked ship, where it is still blocked).
 ;   FTR_GPO_Notices  Fee and debt notifications: 0 shown, 1 hidden.
 ;
 ; Rules:
@@ -32,7 +33,7 @@ ScriptName FastTravelRestrictions Extends ReferenceAlias
 ;     mass      ship mass * FeeMassFactor, once per trip, only
 ;               with space level 2-3 and a departure or arrival fee.
 ;   A blocked step cannot happen; if it happens anyway (block not applied),
-;   it pays the highest fee of its option.
+;   it pays FeeUnauthorized, plus the ship mass when the ship travels.
 ; - When in doubt, do not charge: no ship travel event, no ship fee; no map or
 ;   scanner menu right before a fast travel, no foot fee (tram, elevators,
 ;   quest moves, doors and boarding never charge).
@@ -50,7 +51,7 @@ ScriptName FastTravelRestrictions Extends ReferenceAlias
 ;
 ; Blocks (input layer, tested in game)
 ; ------------------------------------
-;   EnableFastTravel(False) on a surface      foot travel blocked
+;   EnableFastTravel(False) off the ship      foot travel blocked
 ;   EnableFarTravel(False) + EnableGravJump(False)  star map blocked
 ;   EnableFarTravel(False) everywhere         cruise only (with
 ;                                             SetCruiseModeRequiresFarTravel(False))
@@ -129,6 +130,8 @@ Bool bScannerOpen = False
 Float travelMenuClosedTime = -1000.0
 Float fastTravelTime = 0.0
 Bool bFootTravelPending = False
+Bool bFootFromFlight = False
+Bool bFootFromStation = False
 ; Options when the travel in progress started: changing them before it is
 ; charged neither adds nor removes fees. -1 = unknown (current options).
 Int travelMode = -1
@@ -302,6 +305,8 @@ Event OnPlayerFastTravel()
   EndIf
   fastTravelTime = Utility.GetCurrentRealTime()
   bFootTravelPending = True
+  bFootFromFlight = !bSnapOnSurface && !bSnapInStation
+  bFootFromStation = bSnapInStation
   Self.StartTimer(FootFinalizeDelay, FootTimerID)
   Self.KeepTravelOptions()
 EndEvent
@@ -439,12 +444,17 @@ Function UpdateTravelLayer()
   Bool bBlockJump = False
   ; Always allowed fast travel on foot also works from the landed ship. The star
   ; map can then reach the orbit of the current planet: unauthorized jump.
-  Bool bFootAllowed = !bInSpace && footLevel < 3
+  ; Not in a station or a docked ship: from there the star map can land the ship
+  ; on the planet below, and only fast travel blocking stops it.
+  Bool bAboard = Self.IsPlayerAboardOwnShip()
+  Bool bStation = Self.IsPlayerShipDocked() || (bInSpace && !bAboard && !bInPilotSeat)
+  Bool bGrounded = !bInSpace || bStation
+  Bool bFootAllowed = !bInSpace && !bStation && footLevel < 3
 
-  ; Foot travel blocked: no fast travel on a surface outside the player ship
-  ; (it would also block the star map). Fast travel from the ship pays the
-  ; highest foot fee.
-  If footLevel >= 3 && !bInSpace && !Self.IsPlayerAboardOwnShip()
+  ; Foot travel blocked: no fast travel on a surface or in a station (or another
+  ; ship, unless the player is piloting it) outside the player ship
+  ; (it would also block the star map).
+  If (footLevel >= 3 || (bStation && Self.GetTakeoffLevel(mode) >= 3)) && !bAboard && !(bInSpace && bInPilotSeat)
     bBlockFast = True
   EndIf
   ; Manual takeoff: star map only from a flying ship. On a surface the star
@@ -455,7 +465,7 @@ Function UpdateTravelLayer()
   If Self.GetTakeoffLevel(mode) >= 3 && !bFlying
     bBlockFar = True
     bBlockJump = True
-    If !bInSpace && Self.IsPlayerAboardOwnShip() && !bFootAllowed
+    If bGrounded && bAboard && !bFootAllowed
       bBlockFast = True
     EndIf
   EndIf
@@ -469,7 +479,7 @@ Function UpdateTravelLayer()
   If Self.IsPilotSeatRequired(mode) && !bInPilotSeat
     bBlockFar = True
     bBlockJump = True
-    If Self.IsPlayerAboardOwnShip() && !bFootAllowed
+    If bAboard && !bFootAllowed
       bBlockFast = True
     EndIf
   EndIf
@@ -603,28 +613,41 @@ Function FinalizeFootTravel()
   If !bFromMenu
     Return
   EndIf
-  Int fee = Self.GetFootFee(Self.GetFootLevel(travelMode, travelFootOption)) as Int
-  Self.Log("Foot travel fee: " + fee)
+  Int footLevel = Self.GetFootLevel(travelMode, travelFootOption)
+  ; Blocked, but the game let it through: unauthorized, without the ship mass
+  ; (the ship is not used). Not from a flying ship: that is not on foot.
+  Bool bUnauthorized = (footLevel >= 3 && !bFootFromFlight) || (bFootFromStation && Self.GetTakeoffLevel(travelMode) >= 3)
+  Int fee = Self.GetFootFee(footLevel) as Int
+  If bUnauthorized
+    fee = FeeUnauthorized as Int
+  EndIf
+  Self.Log("Foot travel fee: " + fee + " unauthorized=" + bUnauthorized)
   If fee <= 0
     Return
   EndIf
   If Self.IsHealthCost()
     ; On foot: no environmental damage, only a chance of affliction.
-    Self.ApplyHealthCost(0.0, 25, False)
+    Self.ApplyHealthCost(0.0, 25, bUnauthorized)
     Return
   EndIf
   Int charged = Self.TakeCredits(fee)
   Int unpaid = fee - charged
   transitDebt += unpaid
-  If unpaid > 0
+  If bUnauthorized
+    If unpaid > 0
+      Self.Notify(UnauthorizedDebtMsg, "Unauthorized jump: -" + charged + " credits (" + unpaid + " added to transit debt)", charged, unpaid)
+    Else
+      Self.Notify(UnauthorizedMsg, "Unauthorized jump: -" + charged + " credits", charged, 0)
+    EndIf
+  ElseIf unpaid > 0
     Self.Notify(FootFeeDebtMsg, "Fast travel fee: -" + charged + " credits (" + unpaid + " added to transit debt)", charged, unpaid)
   Else
     Self.Notify(FootFeeMsg, "Fast travel fee: -" + charged + " credits", charged, 0)
   EndIf
 EndFunction
 
-; Foot fee of a level. Blocked (3) pays the highest fee if a fast
-; travel on foot happens anyway.
+; Foot fee of a level. Blocked (3) pays FeeUnauthorized instead (see
+; FinalizeFootTravel); this one is only used from a flying ship.
 Float Function GetFootFee(Int aiLevel)
   If aiLevel == 1
     Return FeeFootLow
@@ -705,7 +728,8 @@ Function FinalizeTrip(String asReason)
   Int takeoffLevel = Self.GetTakeoffLevel(travelMode)
   Int spaceLevel = Self.GetSpaceLevel(travelMode)
   Float takeoffFee = Self.GetTakeoffFee(takeoffLevel)
-  Float footFee = Self.GetFootFee(Self.GetFootLevel(travelMode, travelFootOption))
+  Int footLevel = Self.GetFootLevel(travelMode, travelFootOption)
+  Float footFee = Self.GetFootFee(footLevel)
   Bool bSeatRequired = Self.IsPilotSeatRequired(travelMode)
   Bool bArrivedOnSurface = !Self.IsPlayerInSpace()
   Planet arrivalPlanet = Game.GetPlayer().GetCurrentPlanet()
@@ -733,13 +757,18 @@ Function FinalizeTrip(String asReason)
   ; or leaving the system without the grav jump animation in cruise only.
   Bool bTakeoffUnauthorized = bDeparture && (takeoffLevel >= 3 || (bSeatRequired && !bTripOriginSeat))
   Bool bSpaceUnauthorized = spaceLevel >= 3 && (bOtherSystem || bOtherPlanet)
+  ; Moving the ship to another point of the planet when that is blocked.
+  Bool bWalkUnauthorized = bWalked && footLevel >= 3
+  If bWalkUnauthorized
+    footFee = 0.0 ; replaced by the unauthorized fee
+  EndIf
 
   Self.Log("Trip end (" + asReason + "): toSurface=" + bArrivedOnSurface + " planet=" + arrivalPlanet + " jump=" + bJumped + " animated=" + bJumpAnimated + " departure=" + bDeparture + " walked=" + bWalked + " otherPlanet=" + bOtherPlanet + " otherSystem=" + bOtherSystem)
   Self.ResetTrip()
   ; The arrival point is the origin of the next trip.
   Self.TakePlayerSnapshot()
   pollLastLocation = Game.GetPlayer().GetCurrentLocation()
-  Self.ChargeTrip(bWalked, bDeparture, bTakeoffUnauthorized, bSpaceUnauthorized, bOtherPlanet, bOtherSystem, spaceLevel, takeoffFee, footFee)
+  Self.ChargeTrip(bWalked, bDeparture, bWalkUnauthorized, bTakeoffUnauthorized, bSpaceUnauthorized, bOtherPlanet, bOtherSystem, spaceLevel, takeoffFee, footFee)
 EndFunction
 
 Function ResetTrip()
@@ -774,11 +803,11 @@ EndFunction
 ; Charges one fee for all the skipped steps of a ship trip, with the vanilla
 ; credits sound. If the player cannot afford it, the remaining credits are
 ; taken and the unpaid part is added to the transit debt.
-Function ChargeTrip(Bool abWalked, Bool abDeparture, Bool abTakeoffUnauthorized, Bool abSpaceUnauthorized, Bool abOtherPlanet, Bool abOtherSystem, Int aiSpaceLevel, Float afTakeoffFee, Float afFootFee)
+Function ChargeTrip(Bool abWalked, Bool abDeparture, Bool abWalkUnauthorized, Bool abTakeoffUnauthorized, Bool abSpaceUnauthorized, Bool abOtherPlanet, Bool abOtherSystem, Int aiSpaceLevel, Float afTakeoffFee, Float afFootFee)
   ; One fixed fee per trip that replaces the fees of the unauthorized steps;
   ; the ship mass is always added to it (so it always costs more than paying).
   Float penalty = 0.0
-  If abTakeoffUnauthorized || abSpaceUnauthorized
+  If abWalkUnauthorized || abTakeoffUnauthorized || abSpaceUnauthorized
     penalty = FeeUnauthorized
   EndIf
   Float shipFee = 0.0
