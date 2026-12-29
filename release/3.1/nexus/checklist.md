@@ -30,13 +30,12 @@ Textos para copiar en inglés. Pasos en orden.
 
 ## 3. Images
 
-- **Thumbnail:** `images/thumbnail_3.1.png`
-- **Header y galería:** `images/title_3.1.png`
+- **Miniatura, header y galería:** `images/title.png`
 - **Tabla de modos, nueva:** `images/modes_en.png`
 - **Tabla de costes, nueva:** `images/cost_en.png`
 - **Orbit Lock, nueva:** `images/take_off_first_en.png` (en español: `take_off_first_es.png`)
 - **Orbit Lock 1.2, nuevas:** `images/undock_first_en.png` y `images/cruise_mode_en.png` (en español: `_es.png`)
-- Borra las imágenes con la etiqueta 3.0.
+- Borra las imágenes con la etiqueta 3.0 o 3.1. Las nuevas no llevan versión y sirven para las próximas.
 
 ## 4. Changelog (versión 3.1)
 

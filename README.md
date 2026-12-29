@@ -1,6 +1,6 @@
 # Fast Travel Restrictions
 
-![Fast Travel Restrictions 3.1](images/title_3.1.png)
+![Fast Travel Restrictions](images/title.png)
 
 **[Website](https://atgrau.github.io/SF-FastTravelRestrictions/)** · **[Nexus Mods](https://www.nexusmods.com/starfield/mods/9155)** · **[Download 3.1](https://github.com/atgrau/SF-FastTravelRestrictions/releases/tag/v3.1)**
 
