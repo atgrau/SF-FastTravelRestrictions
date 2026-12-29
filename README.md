@@ -2,7 +2,7 @@
 
 ![Fast Travel Restrictions](images/title.png)
 
-**[Website](https://atgrau.github.io/SF-FastTravelRestrictions/)** · **[Nexus Mods](https://www.nexusmods.com/starfield/mods/9155)** · **[Download 3.1](https://github.com/atgrau/SF-FastTravelRestrictions/releases/tag/v3.1)**
+**[Website](https://atgrau.github.io/SF-FastTravelRestrictions/)** · **[Nexus Mods](https://www.nexusmods.com/starfield/mods/9155)** · **[Download 3.1.1](https://github.com/atgrau/SF-FastTravelRestrictions/releases/tag/v3.1.1)**
 
 Fast travel has a cost. Skipping the walk, the takeoff or space travel can be charged in credits or health, or blocked. Five modes, from Permissive to Simulation, in Gameplay Options.
 
@@ -88,7 +88,7 @@ It also stops you from setting a course in the star map that the mode does not a
 ![Use cruise mode to reach this destination](images/cruise_mode_en.png)
 
 - Allowed grav jumps and landing on the planet or moon you are orbiting work as usual.
-- Install: copy the `SFSE` folder of [`SF_FastTravelRestrictions_OrbitLock_1.2.zip`](release/3.1/SF_FastTravelRestrictions_OrbitLock_1.2.zip) to the game's `Data` folder and start the game through SFSE.
+- Install: copy the `SFSE` folder of [`SF_FastTravelRestrictions_OrbitLock_1.2.zip`](release/3.1.1/SF_FastTravelRestrictions_OrbitLock_1.2.zip) to the game's `Data` folder and start the game through SFSE.
 - Made for game version 1.16.244. If it does not recognize the game, it changes nothing and the surcharge applies.
 - Log: `Documents\My Games\Starfield\SFSE\Logs\FastTravelRestrictions.log`.
 

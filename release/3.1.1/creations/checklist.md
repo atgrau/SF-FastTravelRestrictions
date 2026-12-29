@@ -15,7 +15,7 @@ Creations no acepta imágenes hechas con IA generativa: no uses el póster. Haz 
 
 ## 2. Subir desde el Creation Kit
 
-1. Abre el Creation Kit y carga el plugin. Lo que se publica tiene que ser el **.esm localizado** de `release/3.1`, no el .esp de trabajo. Si la ventana de subida solo deja elegir el .esp, para y mándame una captura.
+1. Abre el Creation Kit y carga el plugin. Lo que se publica tiene que ser el **.esm localizado** de `release/3.1.1`, no el .esp de trabajo. Si la ventana de subida solo deja elegir el .esp, para y mándame una captura.
 2. Menú **File** > la opción para subir a Bethesda.net (Creations). Inicia sesión con tu cuenta de Bethesda.net.
 3. Crea una Creation nueva, con los textos de `listing.md`, la categoría y las plataformas PC y Xbox.
 4. Comprueba que el archivo que se sube lleva el **script** (`Scripts\FastTravelRestrictions.pex`) y las **tablas de textos** de los 5 idiomas (`Strings\*`). El plugin localizado y su BA2 los genera `Localize.cmd` + `Pack.cmd`; el Creation Kit por sí solo no los incluye.
