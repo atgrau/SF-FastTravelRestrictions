@@ -1,0 +1,33 @@
+Le voyage rapide a un prix.
+
+Chaque saut à travers les Systèmes colonisés est enregistré par la balise de navigation de votre vaisseau. Sauter l'autorisation de décollage, l'approche orbitale ou un vrai saut gravitationnel impose à l'Autorité de transit un contrôle du trafic supplémentaire, et elle vous le facture. Vous ne pouvez pas payer ? Cela reste inscrit à votre dossier de transit jusqu'à ce que vous le puissiez.
+
+RACCOURCIS
+Marcher, décoller et voler vous-même est toujours gratuit. Seul le fait de sauter ces étapes peut être payant ou bloqué :
+• Sauter la marche : voyager rapidement vers un autre point de la planète ou de la station hors de votre vaisseau.
+• Sauter le décollage : quitter la surface sans décoller vous-même depuis le siège du pilote.
+• Sauter le voyage spatial : atteindre une autre planète sans passer par son orbite, ou un autre système sans l'animation du saut gravitationnel.
+Les sauts gravitationnels avec animation (assis dans le siège du pilote, dans l'espace) sont toujours gratuits.
+
+MODES (Options de gameplay > Restrictions de voyage rapide)
+• Permissif (0 % XP) : rien n'est payant ni bloqué.
+• Simplifié (+2 % XP, par défaut) : sauter le décollage ou le voyage spatial est payant.
+• Réaliste (+4 % XP) : comme Simplifié, et le voyage rapide à pied est aussi payant.
+• Immersif (+6 % XP) : le voyage rapide à pied et le saut du décollage sont bloqués. Sauter le voyage spatial est payant.
+• Simulation (+8 % XP) : tous les raccourcis sont bloqués. Pour rejoindre d'autres planètes, volez en mode croisière ; pour d'autres systèmes, utilisez le saut gravitationnel.
+Option Voyage rapide à pied : selon le mode, ou toujours autorisé (en Immersif et Simulation, il est payant au lieu d'être bloqué sur les planètes ; dans les stations, il reste bloqué).
+
+COÛT : CRÉDITS OU SANTÉ
+Crédits : sauter la marche coûte 500, le décollage 500, le vol vers une autre planète 1000 et vers un autre système 2000. Sauter le décollage ou le voyage spatial ajoute la moitié de la masse de votre vaisseau, une fois par voyage. Ce que vous ne payez pas devient une dette de transit, prélevée automatiquement.
+Santé : dégâts environnementaux et affections, d'autant plus que le raccourci est long. Jamais mortel, et cela se soigne comme d'habitude.
+Sauts non autorisés (une étape bloquée qui se produit quand même) : 10 000 crédits + la moitié de la masse de votre vaisseau, ou 1 à 3 affections et la santé réduite à 10 %.
+
+ET AUSSI
+• Option pour afficher ou masquer les notifications du mod.
+• Entrée dans le menu d'aide avec toutes les règles.
+• Français, anglais, espagnol, allemand et italien.
+
+BLOQUÉ DANS UNE QUÊTE ?
+Si une quête exige un voyage que le mod bloque, réglez le Mode de voyage rapide sur Permissif, faites le voyage, puis revenez à votre mode. Merci de le signaler, et aussi si une quête vous déplace, vous ou votre vaisseau, et que le mod vous le fait payer.
+
+Désinstallation : réglez le Mode de voyage rapide sur Permissif, sauvegardez, puis retirez la Creation.

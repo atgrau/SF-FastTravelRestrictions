@@ -1,0 +1,33 @@
+Schnellreisen haben ihren Preis.
+
+Jeder Sprung durch die Siedlungssysteme wird von der Navigationsbake deines Schiffs protokolliert. Übersprungene Startfreigaben, Orbitalanflüge oder ordentliche Grav-Sprünge kosten die Transitbehörde zusätzliche Flugsicherung – und die stellt sie dir in Rechnung. Kannst du nicht zahlen? Dann landet es in deiner Transitakte, bis du es kannst.
+
+ABKÜRZUNGEN
+Selbst zu gehen, zu starten und zu fliegen ist immer kostenlos. Nur das Überspringen kann etwas kosten oder gesperrt sein:
+• Fußweg überspringen: außerhalb deines Schiffs per Schnellreise zu einem anderen Punkt des Planeten oder der Station reisen.
+• Start überspringen: die Oberfläche verlassen, ohne selbst vom Pilotensitz aus zu starten.
+• Raumreise überspringen: einen anderen Planeten erreichen, ohne durch seinen Orbit zu fliegen, oder ein anderes System ohne die Grav-Sprung-Animation.
+Grav-Sprünge mit Animation (auf dem Pilotensitz, im Weltraum) sind immer kostenlos.
+
+MODI (Gameplay-Optionen > Schnellreise-Beschränkungen)
+• Freizügig (0 % EP): Nichts kostet etwas oder ist gesperrt.
+• Vereinfacht (+2 % EP, Standard): Das Überspringen des Starts oder der Raumreise kostet.
+• Realistisch (+4 % EP): wie Vereinfacht, und Schnellreisen zu Fuß kosten ebenfalls.
+• Immersiv (+6 % EP): Schnellreisen zu Fuß und das Überspringen des Starts sind gesperrt. Das Überspringen der Raumreise kostet.
+• Simulation (+8 % EP): Alle Abkürzungen sind gesperrt. Um andere Planeten zu erreichen, fliege im Reisemodus; für andere Systeme nutze den Grav-Sprung.
+Option Schnellreise zu Fuß: je nach Modus oder immer erlaubt (in Immersiv und Simulation kostet sie auf Planeten etwas, statt gesperrt zu sein; in Stationen bleibt sie gesperrt).
+
+KOSTEN: CREDITS ODER GESUNDHEIT
+Credits: Den Fußweg zu überspringen kostet 500, den Start 500, den Flug zu einem anderen Planeten 1000 und zu einem anderen System 2000. Überspringst du den Start oder die Raumreise, kommt einmal pro Reise die Hälfte der Masse deines Schiffs hinzu. Was du nicht bezahlst, wird zu Transitschulden, die automatisch eingezogen werden.
+Gesundheit: Umweltschaden und Leiden, je länger die Abkürzung, desto mehr. Nie tödlich, und es heilt wie gewohnt.
+Nicht autorisierte Sprünge (ein gesperrter Schritt, der trotzdem passiert): 10.000 Credits + die Hälfte der Masse deines Schiffs oder 1 bis 3 Leiden und nur noch 10 % Gesundheit.
+
+AUSSERDEM
+• Option zum Ein- oder Ausblenden der Hinweise der Mod.
+• Eintrag im Hilfemenü mit allen Regeln.
+• Deutsch, Englisch, Spanisch, Französisch und Italienisch.
+
+IN EINER QUEST FESTGEFAHREN?
+Wenn eine Quest eine Reise erfordert, die die Mod sperrt, stelle den Schnellreisemodus auf Freizügig, mach die Reise und wechsle zurück zu deinem Modus. Bitte melde es, auch wenn eine Quest dich oder dein Schiff bewegt und die Mod dir dafür etwas berechnet.
+
+Deinstallation: Stelle den Schnellreisemodus auf Freizügig, speichere und entferne dann die Creation.

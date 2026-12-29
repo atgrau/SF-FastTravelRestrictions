@@ -1,0 +1,4 @@
+ES: El viaje rápido tiene un precio. Saltarte el viaje a pie, el despegue o el viaje espacial se paga en créditos o salud, o está bloqueado. Cinco modos, de Permisivo a Simulación.
+FR: Le voyage rapide a un prix. Sauter la marche, le décollage ou le voyage spatial se paie en crédits ou en santé, ou est bloqué. Cinq modes, de Permissif à Simulation.
+DE: Schnellreisen haben ihren Preis. Fußweg, Start oder Raumreise zu überspringen kostet Credits oder Gesundheit oder ist gesperrt. Fünf Modi, von Freizügig bis Simulation.
+IT: Il viaggio rapido ha un prezzo. Saltare il tragitto a piedi, il decollo o il viaggio spaziale costa crediti o salute, o è bloccato. Cinque modalità, da Permissiva a Simulazione.
