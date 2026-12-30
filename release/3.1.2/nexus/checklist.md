@@ -13,7 +13,9 @@ Textos para copiar en inglés. Pasos en orden.
 - **Description:**
   > Five modes, from Permissive to Simulation. Shortcuts are charged in credits or health, or blocked. English, Spanish, French, German and Italian.
 
-Orbit Lock sigue en la 1.2: no hay que volver a subirlo. La descripción y las imágenes tampoco cambian.
+Orbit Lock sigue en la 1.2: no hay que volver a subirlo. Las imágenes tampoco cambian.
+
+Descripción: vuelve a pegar `description.bbcode` (Orbit Lock también necesita Address Library).
 
 ## 2. Changelog (versión 3.1.2)
 

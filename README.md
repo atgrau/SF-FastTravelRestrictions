@@ -65,13 +65,13 @@ One charge per trip, adding every step you skipped.
 - **Credits**: what you cannot pay becomes transit debt, collected automatically once you have credits again.
 - **Health**: never lethal. Environmental damage heals as usual (sleeping, for one). The mod applies it even when the game's environmental damage option is off.
 - **Options**: a trip is charged by the options set when it started.
-- **Unauthorized jump**: if the game lets you skip a blocked step, it counts as an unauthorized jump. The optional [Orbit Lock](#orbit-lock-optional-requires-sfse) plugin blocks these jumps instead.
+- **Unauthorized jump**: if the game lets you skip a blocked step, it counts as an unauthorized jump. The optional [Orbit Lock](#orbit-lock-optional-requires-sfse-and-address-library) plugin blocks these jumps instead.
 
 ### Notifications
 
 Shows or hides the fee, debt and health notices. When hidden, only the game's own credits notice appears. The environmental damage flash always plays.
 
-## Orbit Lock (optional, requires SFSE)
+## Orbit Lock (optional, requires SFSE and Address Library)
 
 ![You must be in orbit of this planet to land](images/orbit_lock_en.png)
 
@@ -88,8 +88,9 @@ It also stops you from setting a course in the star map that the mode does not a
 ![Use cruise mode to reach this destination](images/cruise_mode_en.png)
 
 - Allowed grav jumps and landing on the planet or moon you are orbiting work as usual.
+- Install [SFSE](https://www.nexusmods.com/starfield/mods/106) and [Address Library](https://www.nexusmods.com/starfield/mods/3256).
 - Install: copy the `SFSE` folder of [`SF_FastTravelRestrictions_OrbitLock_1.2.zip`](release/3.1.2/SF_FastTravelRestrictions_OrbitLock_1.2.zip) to the game's `Data` folder and start the game through SFSE.
-- Made for game version 1.16.244. If it does not recognize the game, it changes nothing and the surcharge applies.
+- If it does not recognize the game, it changes nothing and the surcharge applies.
 - Log: `Documents\My Games\Starfield\SFSE\Logs\FastTravelRestrictions.log`.
 
 ## Help
@@ -107,7 +108,7 @@ Copy both files from `Data` to the game's `Data` folder and enable the plugin:
 - `FastTravelRestrictions.esm`
 - `FastTravelRestrictions - Main.ba2`
 
-SFSE is only needed for the optional Orbit Lock plugin. As with any mod not from Creations, achievements are disabled.
+SFSE and Address Library are only needed for the optional Orbit Lock plugin. As with any mod not from Creations, achievements are disabled.
 
 ## Stuck in a quest?
 
