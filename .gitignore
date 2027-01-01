@@ -19,4 +19,7 @@ sfse/build/
 
 # Notes and images for the mod page
 release/*/nexus/
-release/*/creations/checklist.md
+
+# Texts and images for Creations
+release/*/creations/
+images/creations/
